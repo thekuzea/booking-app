@@ -7,7 +7,7 @@ import {Component, OnInit} from '@angular/core';
 })
 export class WelcomeComponent implements OnInit {
 
-  private welcomeMessage: string = "Hello and welcome here. You book - we fly, lucky or unlucky.";
+  private welcomeMessage: string = "Hello and welcome here. You book - we fly.";
 
   constructor() {
   }

@@ -1,44 +1,26 @@
-# See http://help.github.com/ignore-files/ for more about ignoring files.
+.idea
+.gradle
+**/build/
+!**/src/**/build/
 
-# compiled output
-/dist
-/dist-server
-/tmp
-/out-tsc
+# Ignore Gradle GUI config
+gradle-app.setting
 
-# dependencies
-/node_modules
+# Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
+!gradle-wrapper.jar
 
-# IDEs and editors
-/.idea
+# Avoid ignore Gradle wrapper properties
+!gradle-wrapper.properties
+
+# Cache of project
+.gradletasknamecache
+
+# Eclipse Gradle plugin generated files
+# Eclipse Core
 .project
+# JDT-specific (Eclipse Java Development Tools)
 .classpath
-.c9/
-*.launch
-.settings/
-*.sublime-workspace
-*.iml
 
-# IDE - VSCode
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-
-# misc
-/.sass-cache
-/connect.lock
-/coverage
-/libpeerconnection.log
-npm-debug.log
-testem.log
-/typings
-
-# e2e
-/e2e/*.js
-/e2e/*.map
-
-# System Files
-.DS_Store
-Thumbs.db
+# Logs
+logs
+*.log
