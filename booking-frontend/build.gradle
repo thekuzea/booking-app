@@ -1,0 +1,68 @@
+import com.moowork.gradle.node.npm.NpmTask
+
+buildscript {
+    ext {
+        springBootVersion = '2.0.0.RELEASE'
+        gradleNodeVersion = '2.2.4'
+    }
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath("org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}")
+        classpath("com.github.node-gradle:gradle-node-plugin:${gradleNodeVersion}")
+    }
+}
+
+apply plugin: 'groovy'
+apply plugin: 'org.springframework.boot'
+apply plugin: 'io.spring.dependency-management'
+apply plugin: 'com.github.node-gradle.node'
+
+group = 'com.thekuzea.booking'
+version = '0.0.1-SNAPSHOT'
+sourceCompatibility = 1.8
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    compile('org.springframework.boot:spring-boot-starter-web')
+
+    compile('org.codehaus.groovy:groovy')
+}
+
+// Node configuration
+node {
+    version = '8.9.4'
+    download = true
+    nodeModulesDir = file("$projectDir/client")
+}
+
+// Build Angular
+task buildAngular(type: NpmTask) {
+    dependsOn npmInstall
+
+    args = ['run', 'build:prod']
+
+    inputs.dir("$projectDir/client/src")
+    inputs.files(
+            "$projectDir/client/package.json",
+            "$projectDir/client/package-lock.json",
+            "$projectDir/client/.angular-cli.json",
+            "$projectDir/client/tsconfig.json"
+    )
+
+    outputs.dir("$projectDir/client/dist")
+}
+
+// Package Angular into Spring Boot
+processResources {
+    dependsOn buildAngular
+
+    from("$projectDir/client/dist") {
+        into 'static'
+    }
+}

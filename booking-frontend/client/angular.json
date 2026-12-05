@@ -1,0 +1,13 @@
+{
+  "projects": {
+    "booking-app": {
+      "architect": {
+        "build": {
+          "options": {
+            "outputPath": "../build/angular"
+          }
+        }
+      }
+    }
+  }
+}

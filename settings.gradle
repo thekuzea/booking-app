@@ -1,0 +1,4 @@
+rootProject.name = 'booking-project'
+
+include 'booking-backend'
+include 'booking-frontend'
