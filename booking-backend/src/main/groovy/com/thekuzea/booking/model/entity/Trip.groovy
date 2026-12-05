@@ -6,7 +6,7 @@ import org.springframework.data.annotation.Transient
 import org.springframework.data.mongodb.core.mapping.DBRef
 import org.springframework.data.mongodb.core.mapping.Document
 
-import javax.validation.constraints.NotNull
+import jakarta.validation.constraints.NotNull
 import java.time.LocalDate
 
 @Document(collection = "trips")
@@ -54,5 +54,3 @@ class Trip {
         return true
     }
 }
-
-

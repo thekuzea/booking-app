@@ -1,9 +1,9 @@
-import com.moowork.gradle.node.npm.NpmTask
+import com.github.gradle.node.npm.task.NpmTask
 
 buildscript {
     ext {
-        springBootVersion = '2.0.0.RELEASE'
-        gradleNodeVersion = '2.2.4'
+        springBootVersion = '3.5.7'
+        gradleNodeVersion = '7.1.0'
     }
     repositories {
         mavenCentral()
@@ -22,30 +22,33 @@ apply plugin: 'com.github.node-gradle.node'
 
 group = 'com.thekuzea.booking'
 version = '0.0.1-SNAPSHOT'
-sourceCompatibility = 1.8
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
 
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    compile('org.springframework.boot:spring-boot-starter-web')
+    implementation('org.springframework.boot:spring-boot-starter-web')
 
-    compile('org.codehaus.groovy:groovy')
+    implementation('org.apache.groovy:groovy')
 }
 
 // Node configuration
 node {
-    version = '8.9.4'
-    download = true
-    nodeModulesDir = file("$projectDir/client")
+    download = false
+    nodeProjectDir = file("$projectDir/client")
 }
 
 // Build Angular
 task buildAngular(type: NpmTask) {
     dependsOn npmInstall
 
-    args = ['run', 'build:prod']
+    args = ['run', 'build']
 
     inputs.dir("$projectDir/client/src")
     inputs.files(

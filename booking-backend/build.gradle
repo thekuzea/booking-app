@@ -1,6 +1,6 @@
 buildscript {
     ext {
-        springBootVersion = '2.0.0.RELEASE'
+        springBootVersion = '3.5.7'
     }
     repositories {
         mavenCentral()
@@ -17,20 +17,27 @@ apply plugin: 'io.spring.dependency-management'
 
 group = 'com.thekuzea.booking'
 version = '0.0.1-SNAPSHOT'
-sourceCompatibility = 1.8
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
 
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    compile('org.springframework.boot:spring-boot-starter-data-mongodb')
-    compile('org.springframework.boot:spring-boot-starter-security')
-    compile('org.springframework.boot:spring-boot-starter-web')
+    implementation('org.springframework.boot:spring-boot-starter-data-mongodb')
+    implementation('org.springframework.boot:spring-boot-starter-security')
+    implementation('org.springframework.boot:spring-boot-starter-web')
+    implementation('org.springframework.boot:spring-boot-starter-validation')
 
-    compile('io.jsonwebtoken:jjwt:0.6.0')
+    implementation('io.jsonwebtoken:jjwt-api:0.12.6')
+    runtimeOnly('io.jsonwebtoken:jjwt-impl:0.12.6')
+    runtimeOnly('io.jsonwebtoken:jjwt-jackson:0.12.6')
 
-    compile('org.codehaus.groovy:groovy')
+    implementation('org.apache.groovy:groovy')
 
-    testCompile('org.springframework.boot:spring-boot-starter-test')
+    testImplementation('org.springframework.boot:spring-boot-starter-test')
 }

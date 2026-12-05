@@ -2,7 +2,7 @@ package com.thekuzea.booking.config
 
 import com.thekuzea.booking.model.entity.Constants
 import io.jsonwebtoken.ExpiredJwtException
-import io.jsonwebtoken.SignatureException
+import io.jsonwebtoken.security.SignatureException
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
@@ -12,10 +12,10 @@ import org.springframework.security.core.userdetails.UserDetailsService
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource
 import org.springframework.web.filter.OncePerRequestFilter
 
-import javax.servlet.FilterChain
-import javax.servlet.ServletException
-import javax.servlet.http.HttpServletRequest
-import javax.servlet.http.HttpServletResponse
+import jakarta.servlet.FilterChain
+import jakarta.servlet.ServletException
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 
 class JwtAuthenticationFilter extends OncePerRequestFilter {
 
