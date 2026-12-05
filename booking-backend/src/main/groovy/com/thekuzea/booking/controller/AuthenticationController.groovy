@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
-import com.thekuzea.booking.config.JwtTokenUtil
+import com.thekuzea.booking.config.jwt.JwtTokenUtil
 import com.thekuzea.booking.model.entity.AuthToken
 import com.thekuzea.booking.model.entity.LoginUser
 import com.thekuzea.booking.model.entity.Profile
@@ -33,13 +33,12 @@ class AuthenticationController {
     ProfileRepository profileRepository
 
     @GetMapping(value = "/generate-token")
-    ResponseEntity<?> check() {
-        return ResponseEntity.ok("Access - yes")
+    ResponseEntity<Void> check() {
+        return ResponseEntity.ok().build()
     }
 
     @PostMapping(value = "/generate-token")
-    ResponseEntity<?> register(@RequestBody LoginUser loginUser) throws AuthenticationException {
-
+    ResponseEntity<AuthToken> register(@RequestBody LoginUser loginUser) throws AuthenticationException {
         final Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         loginUser.getUsername(),
@@ -54,5 +53,4 @@ class AuthenticationController {
 
         return ResponseEntity.ok(new AuthToken(token))
     }
-
 }

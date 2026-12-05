@@ -1,8 +1,6 @@
 package com.thekuzea.booking.service.impl
 
-import com.thekuzea.booking.model.entity.Profile
-import com.thekuzea.booking.repository.ProfileRepository
-import org.springframework.beans.factory.annotation.Autowired
+import groovy.transform.TupleConstructor
 import org.springframework.security.core.GrantedAuthority
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.userdetails.User
@@ -11,23 +9,26 @@ import org.springframework.security.core.userdetails.UserDetailsService
 import org.springframework.security.core.userdetails.UsernameNotFoundException
 import org.springframework.stereotype.Service
 
+import com.thekuzea.booking.model.constant.DefaultProfileConstants
+import com.thekuzea.booking.model.entity.Profile
+import com.thekuzea.booking.repository.ProfileRepository
+
 @Service
+@TupleConstructor(includeFields = true, defaults = false)
 class UserDetailsServiceImpl implements UserDetailsService {
 
-    @Autowired
-    private ProfileRepository profileRepository
+    private final ProfileRepository profileRepository
 
     @Override
-    UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        Profile profile = profileRepository.findById(username).get()
-        if(profile == null){
-            throw new UsernameNotFoundException("Invalid username or password.");
+    UserDetails loadUserByUsername(final String username) throws UsernameNotFoundException {
+        final Profile profile = profileRepository.findById(username).get()
+        if (profile == null) {
+            throw new UsernameNotFoundException("Invalid username or password.")
         }
 
-        Set<GrantedAuthority> grantedAuthorities = new HashSet<>()
-        grantedAuthorities.add(new SimpleGrantedAuthority("ROLE_USER"))
+        final Set<GrantedAuthority> grantedAuthorities = new HashSet<>()
+        grantedAuthorities.add(new SimpleGrantedAuthority(DefaultProfileConstants.DEFAULT_PROFILE_ROLE))
 
-        return new User(profile.username, profile.password, grantedAuthorities)
+        return new User(profile.getUsername(), profile.getPassword(), grantedAuthorities)
     }
-
 }

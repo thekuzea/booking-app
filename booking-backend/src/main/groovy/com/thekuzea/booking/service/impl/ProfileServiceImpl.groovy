@@ -1,5 +1,6 @@
 package com.thekuzea.booking.service.impl
 
+import com.thekuzea.booking.model.constant.DefaultProfileConstants
 import com.thekuzea.booking.model.entity.Profile
 import com.thekuzea.booking.repository.ProfileRepository
 import com.thekuzea.booking.service.ProfileService
@@ -32,7 +33,7 @@ class ProfileServiceImpl implements ProfileService {
 
         if (!tempProfile.isPresent()) {
             profile.password = bCryptPasswordEncoder.encode(profile.password)
-            profile.role = "ROLE_USER"
+            profile.role = DefaultProfileConstants.DEFAULT_PROFILE_ROLE
 
             profileRepository.save(profile)
 

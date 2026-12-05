@@ -1,17 +1,26 @@
 package com.thekuzea.booking
 
-import com.thekuzea.booking.config.JwtTokenUtil
+import com.thekuzea.booking.config.jwt.JwtTokenUtil
+import com.thekuzea.booking.config.jwt.props.JwtProperties
+import com.thekuzea.booking.model.constant.DefaultProfileConstants
 import com.thekuzea.booking.model.entity.Profile
+import org.springframework.beans.factory.annotation.Autowired
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
+import io.jsonwebtoken.JwtException
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.userdetails.User
 
 import static org.junit.jupiter.api.Assertions.assertEquals
+import static org.junit.jupiter.api.Assertions.assertFalse
+import static org.junit.jupiter.api.Assertions.assertThrows
 import static org.junit.jupiter.api.Assertions.assertTrue
 
-@SpringBootTest
+@SpringBootTest(properties = ["booking.security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="])
 class AirBookingApplicationTests {
+
+    @Autowired
+    JwtTokenUtil jwtTokenUtil
 
     @Test
     void contextLoads() {
@@ -20,12 +29,33 @@ class AirBookingApplicationTests {
     @Test
     void generatedTokenContainsAndValidatesUsername() {
         Profile profile = new Profile(username: "test.user")
-        String token = JwtTokenUtil.generateToken(profile)
+        String token = jwtTokenUtil.generateToken(profile)
 
-        assertEquals("test.user", JwtTokenUtil.getUsernameFromToken(token))
-        assertTrue(JwtTokenUtil.validateToken(
+        assertEquals("test.user", jwtTokenUtil.getUsernameFromToken(token))
+        assertEquals("http://localhost:8080", jwtTokenUtil.getClaimFromToken(token, { claims -> claims.getIssuer() }))
+        assertEquals(18000000L, jwtTokenUtil.getClaimFromToken(token, { claims -> claims.getExpiration() }).time -
+                jwtTokenUtil.getClaimFromToken(token, { claims -> claims.getIssuedAt() }).time)
+        assertTrue(jwtTokenUtil.validateToken(
                 token,
-                new User("test.user", "password", [new SimpleGrantedAuthority("ROLE_USER")])
+                new User("test.user", "password", [new SimpleGrantedAuthority(DefaultProfileConstants.DEFAULT_PROFILE_ROLE)])
         ))
+        assertFalse(jwtTokenUtil.validateToken(
+                token,
+                new User("another.user", "password", [new SimpleGrantedAuthority(DefaultProfileConstants.DEFAULT_PROFILE_ROLE)])
+        ))
+    }
+
+    @Test
+    void rejectsTokensFromAnotherIssuer() {
+        JwtProperties otherIssuerProperties = new JwtProperties(
+                secret: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+                issuer: "https://another-issuer.example",
+                accessTokenValiditySeconds: 18000L,
+                header: "Authorization",
+                tokenPrefix: "Bearer "
+        )
+        String token = new JwtTokenUtil(otherIssuerProperties).generateToken(new Profile(username: "test.user"))
+
+        assertThrows(JwtException, { jwtTokenUtil.getUsernameFromToken(token) })
     }
 }

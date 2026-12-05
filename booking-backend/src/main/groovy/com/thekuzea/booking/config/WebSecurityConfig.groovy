@@ -1,6 +1,7 @@
 package com.thekuzea.booking.config
 
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.authentication.AuthenticationManager
@@ -19,9 +20,15 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.servlet.config.annotation.CorsRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 
+import com.thekuzea.booking.config.jwt.JwtAuthenticationEntryPoint
+import com.thekuzea.booking.config.jwt.JwtAuthenticationFilter
+import com.thekuzea.booking.config.jwt.props.JwtProperties
+import com.thekuzea.booking.config.jwt.JwtTokenUtil
+
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@EnableConfigurationProperties(JwtProperties)
 class WebSecurityConfig implements WebMvcConfigurer {
 
     @Autowired
@@ -33,7 +40,9 @@ class WebSecurityConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    AuthenticationManager authenticationManager(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
+    AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
+                                                PasswordEncoder passwordEncoder) {
+
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider()
         provider.setUserDetailsService(userDetailsService)
         provider.setPasswordEncoder(passwordEncoder)
@@ -41,12 +50,17 @@ class WebSecurityConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    JwtAuthenticationFilter authenticationTokenFilterBean() {
-        return new JwtAuthenticationFilter()
+    JwtAuthenticationFilter authenticationTokenFilterBean(UserDetailsService userDetailsService,
+                                                          JwtTokenUtil jwtTokenUtil,
+                                                          JwtProperties jwtProperties) {
+
+        return new JwtAuthenticationFilter(userDetailsService, jwtTokenUtil, jwtProperties)
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter authenticationTokenFilter)
+            throws Exception {
+
         http.cors(Customizer.withDefaults())
                 .csrf { csrf -> csrf.disable() }
                 .authorizeHttpRequests { auth ->
@@ -59,7 +73,8 @@ class WebSecurityConfig implements WebMvcConfigurer {
                 .sessionManagement { session ->
                     session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 }
-                .addFilterBefore(authenticationTokenFilterBean(), UsernamePasswordAuthenticationFilter)
+                .addFilterBefore(authenticationTokenFilter, UsernamePasswordAuthenticationFilter)
+
         return http.build()
     }
 

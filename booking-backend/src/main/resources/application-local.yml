@@ -1,0 +1,4 @@
+booking:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
