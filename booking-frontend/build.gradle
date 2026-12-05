@@ -36,13 +36,19 @@ dependencies {
     implementation('org.springframework.boot:spring-boot-starter-web')
 
     implementation('org.apache.groovy:groovy')
+
+    testImplementation('org.springframework.boot:spring-boot-starter-test')
+}
+
+test {
+    useJUnitPlatform()
 }
 
 // Node configuration
 node {
-    download = false
+    version = '22.22.3'
+    download = true
     nodeProjectDir = file("$projectDir/client")
-    npmCommand = '/opt/homebrew/bin/npm'
 }
 
 // Build Angular
@@ -66,7 +72,7 @@ task buildAngular(type: NpmTask) {
 processResources {
     dependsOn buildAngular
 
-    from("$projectDir/client/dist") {
+    from("$projectDir/client/dist/browser") {
         into 'static'
     }
 }
