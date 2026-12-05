@@ -4,20 +4,21 @@ import {Router} from "@angular/router";
 import {AuthenticationService} from "../../shared/services/authentication.service";
 import {TokenStorage} from "../../shared/services/token.storage";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
-import {ErrorStateMatcher} from "@angular/material";
+import {ErrorStateMatcher} from "@angular/material/core";
 import {ProfileService} from "../../shared/services/profile.service";
 import {AppComponent} from "../../app.component";
 
 @Component({
+  standalone: false,
   selector: 'app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']
 })
 export class LoginComponent implements OnInit {
 
-  private errorMessage: string;
-  private loginForm: FormGroup;
-  private matcher = new ErrorStateMatcher();
+  public errorMessage: string;
+  public loginForm: FormGroup;
+  public matcher = new ErrorStateMatcher();
 
   constructor(private authenticationService: AuthenticationService, private profileService: ProfileService,
               private router: Router, private token: TokenStorage) {

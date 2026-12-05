@@ -1,9 +1,8 @@
 import {Injectable} from '@angular/core';
 import {HttpClient} from "@angular/common/http";
-import {Observable} from "rxjs/Observable";
+import {Observable} from "rxjs";
 import {Profile} from "../models/profile.model";
 import {AppComponent} from "../../app.component";
-import 'rxjs/add/operator/map';
 
 @Injectable()
 export class ProfileService {

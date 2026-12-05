@@ -2,7 +2,7 @@ import {Plane} from "../models/plane.model";
 import {HttpClient} from "@angular/common/http";
 import {Injectable} from "@angular/core";
 import {AppComponent} from "../../app.component";
-import {Observable} from "rxjs/Observable";
+import {Observable} from "rxjs";
 
 @Injectable()
 export class PlaneService {

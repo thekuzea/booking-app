@@ -21,6 +21,8 @@ gradle-app.setting
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
 
+.angular
+
 # Logs
 logs
 *.log

@@ -1,6 +1,6 @@
 import {AppComponent} from "../../app.component";
 import {HttpClient} from "@angular/common/http";
-import {Observable} from "rxjs/Observable";
+import {Observable} from "rxjs";
 import {Trip} from "../models/trip.model";
 import {Injectable} from "@angular/core";
 

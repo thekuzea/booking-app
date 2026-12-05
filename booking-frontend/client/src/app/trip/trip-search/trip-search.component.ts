@@ -8,15 +8,16 @@ import {AppComponent} from "../../app.component";
 import {DataService} from "../../shared/services/data.service";
 
 @Component({
+  standalone: false,
   selector: 'app-trip-search',
   templateUrl: './trip-search.component.html',
   styleUrls: ['./trip-search.component.css']
 })
 export class TripSearchComponent implements OnInit {
 
-  private sharedTrip: Trip = new Trip();
-  private searchForm: FormGroup;
-  private airportList = AppComponent.AIRPORTS;
+  public sharedTrip: Trip = new Trip();
+  public searchForm: FormGroup;
+  public airportList = AppComponent.AIRPORTS;
 
   constructor(private tripService: TripService, private dataService: DataService, private router: Router) {
   }
@@ -52,7 +53,7 @@ export class TripSearchComponent implements OnInit {
     this.router.navigate(['/trip-list'], {queryParams: {search: true}});
   }
 
-  private range(min: number, max: number): number[] {
+  public range(min: number, max: number): number[] {
     let array = [];
 
     for (let i = min; i != max; ++i) {

@@ -3,6 +3,7 @@ import { Profile } from "./shared/models/profile.model";
 import { AuthenticationService } from './shared/services/authentication.service';
 
 @Component({
+  standalone: false,
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
@@ -66,7 +67,7 @@ export class AppComponent {
     { code: "JOG", description: "Yogyakarta, Indonesia (Adisucipto Int'l airport - JOG)" }
   ];
 
-  constructor(private authenticationService: AuthenticationService) {
+  constructor(public authenticationService: AuthenticationService) {
   }
 
 }

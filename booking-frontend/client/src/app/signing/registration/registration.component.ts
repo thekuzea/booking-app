@@ -4,19 +4,20 @@ import {Profile} from "../../shared/models/profile.model";
 import {Router} from "@angular/router";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {patternValidator} from "../../shared/validation/pattern.validator";
-import {ErrorStateMatcher} from "@angular/material";
+import {ErrorStateMatcher} from "@angular/material/core";
 
 @Component({
+  standalone: false,
   selector: 'app-registration',
   templateUrl: './registration.component.html',
   styleUrls: ['./registration.component.css']
 })
 export class RegistrationComponent implements OnInit {
 
-  private errorMessage: string;
-  private profile: Profile = new Profile();
-  private registrationForm: FormGroup;
-  private matcher = new ErrorStateMatcher();
+  public errorMessage: string;
+  public profile: Profile = new Profile();
+  public registrationForm: FormGroup;
+  public matcher = new ErrorStateMatcher();
 
   constructor(private profileService: ProfileService, public router: Router) {
   }

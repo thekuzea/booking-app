@@ -1,8 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Profile } from "../models/profile.model";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
-import { map } from "rxjs/operator/map";
-import { Observable } from "rxjs/Observable";
+import { Observable } from "rxjs";
 import { TokenStorage } from './token.storage';
 import { Router } from '@angular/router';
 

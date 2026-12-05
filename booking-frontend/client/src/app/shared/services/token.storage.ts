@@ -17,7 +17,7 @@ export class TokenStorage {
     window.sessionStorage.setItem(TOKEN_KEY,  token);
   }
 
-  public getToken(): string {
+  public getToken(): string | null {
     return sessionStorage.getItem(TOKEN_KEY);
   }
 }

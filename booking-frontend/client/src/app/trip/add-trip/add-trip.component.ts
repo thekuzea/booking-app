@@ -8,16 +8,17 @@ import {PlaneService} from "../../shared/services/plane.service";
 import {Plane} from "../../shared/models/plane.model";
 
 @Component({
+  standalone: false,
   selector: 'app-add-trip',
   templateUrl: './add-trip.component.html',
   styleUrls: ['./add-trip.component.css']
 })
 export class AddTripComponent implements OnInit {
 
-  private trip: Trip = new Trip();
-  private planeList: Plane[];
-  private addTripForm: FormGroup;
-  private airportList = AppComponent.AIRPORTS;
+  public trip: Trip = new Trip();
+  public planeList: Plane[];
+  public addTripForm: FormGroup;
+  public airportList = AppComponent.AIRPORTS;
 
   constructor(private tripService: TripService, private planeService: PlaneService,
               private router: Router) {
