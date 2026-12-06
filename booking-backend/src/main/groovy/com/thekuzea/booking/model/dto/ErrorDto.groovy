@@ -5,11 +5,11 @@ import groovy.transform.Immutable
 @Immutable
 class ErrorDto {
 
-    String source
+  String source
 
-    String description
+  String description
 
-    String details
+  String details
 
-    boolean recoverable
+  boolean recoverable
 }

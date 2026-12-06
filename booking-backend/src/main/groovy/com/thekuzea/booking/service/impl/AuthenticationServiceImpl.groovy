@@ -17,24 +17,24 @@ import com.thekuzea.booking.service.AuthenticationService
 @TupleConstructor(includeFields = true, defaults = false)
 class AuthenticationServiceImpl implements AuthenticationService {
 
-    private final ProfileRepository profileRepository
+  private final ProfileRepository profileRepository
 
-    private final AuthenticationManager authenticationManager
+  private final AuthenticationManager authenticationManager
 
-    private final JwtTokenUtil jwtTokenUtil
+  private final JwtTokenUtil jwtTokenUtil
 
-    @Override
-    String generateToken(final LoginUserDto loginUserDto) {
-        if (profileRepository.findById(loginUserDto.getUsername()).isEmpty()) {
-            throw new ProfileNotFoundException(loginUserDto.getUsername())
-        }
-
-        final UsernamePasswordAuthenticationToken authenticationToken =
-                new UsernamePasswordAuthenticationToken(loginUserDto.getUsername(), loginUserDto.getPassword())
-
-        final Authentication authentication = authenticationManager.authenticate(authenticationToken)
-        SecurityContextHolder.getContext().setAuthentication(authentication)
-
-        return jwtTokenUtil.generateToken(loginUserDto)
+  @Override
+  String generateToken(final LoginUserDto loginUserDto) {
+    if (profileRepository.findById(loginUserDto.getUsername()).isEmpty()) {
+      throw new ProfileNotFoundException(loginUserDto.getUsername())
     }
+
+    final UsernamePasswordAuthenticationToken authenticationToken =
+        new UsernamePasswordAuthenticationToken(loginUserDto.getUsername(), loginUserDto.getPassword())
+
+    final Authentication authentication = authenticationManager.authenticate(authenticationToken)
+    SecurityContextHolder.getContext().setAuthentication(authentication)
+
+    return jwtTokenUtil.generateToken(loginUserDto)
+  }
 }

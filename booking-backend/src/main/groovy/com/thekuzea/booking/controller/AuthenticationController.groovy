@@ -16,11 +16,11 @@ import com.thekuzea.booking.service.AuthenticationService
 @TupleConstructor(includeFields = true, defaults = false)
 class AuthenticationController {
 
-    private final AuthenticationService authenticationService
+  private final AuthenticationService authenticationService
 
-    @PostMapping(value = "/generate-token")
-    ResponseEntity<AuthTokenDto> generateToken(@RequestBody LoginUserDto loginUserDto) {
-        String token = authenticationService.generateToken(loginUserDto)
-        return ResponseEntity.ok(new AuthTokenDto(token))
-    }
+  @PostMapping(value = "/generate-token")
+  ResponseEntity<AuthTokenDto> generateToken(@RequestBody final LoginUserDto loginUserDto) {
+    String token = authenticationService.generateToken(loginUserDto)
+    return ResponseEntity.ok(new AuthTokenDto(token))
+  }
 }

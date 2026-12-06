@@ -6,14 +6,13 @@ import com.thekuzea.booking.model.entity.Profile
 
 interface ProfileService {
 
-    Profile getByUsername(String username)
+  Profile getByUsername(String username)
 
-    List<Profile> getAll()
+  List<Profile> getAll()
 
-    RegistrationProfileResponseDto register(RegistrationProfileDto profile)
+  RegistrationProfileResponseDto register(RegistrationProfileDto profile)
 
-    Profile update(String username, Profile profile)
+  Profile update(String username, Profile profile)
 
-    Profile delete (String username)
-
+  Profile delete(String username)
 }

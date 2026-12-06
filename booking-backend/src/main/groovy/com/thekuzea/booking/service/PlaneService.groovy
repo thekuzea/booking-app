@@ -4,16 +4,15 @@ import com.thekuzea.booking.model.entity.Plane
 
 interface PlaneService {
 
-    List<Plane> getAll()
+  List<Plane> getAll()
 
-    Plane getById(String id)
+  Plane getById(String id)
 
-    Plane getByName(String name)
+  Plane getByName(String name)
 
-    Plane save(Plane plane)
+  Plane save(Plane plane)
 
-    Plane update(String id, Plane plane)
+  Plane update(String id, Plane plane)
 
-    Plane delete(String id)
-
+  Plane delete(String id)
 }

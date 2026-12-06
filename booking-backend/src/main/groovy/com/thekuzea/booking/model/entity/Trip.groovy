@@ -1,5 +1,7 @@
 package com.thekuzea.booking.model.entity
 
+import groovy.transform.EqualsAndHashCode
+
 import com.thekuzea.booking.model.enums.TripClass
 import org.springframework.data.annotation.Id
 import org.springframework.data.annotation.Transient
@@ -9,48 +11,34 @@ import org.springframework.data.mongodb.core.mapping.Document
 import jakarta.validation.constraints.NotNull
 import java.time.LocalDate
 
+@EqualsAndHashCode
 @Document(collection = "trips")
 class Trip {
 
-    @Id
-    String id
+  @Id
+  String id
 
-    @NotNull
-    String placeOfDeparture
+  @NotNull
+  String placeOfDeparture
 
-    @NotNull
-    String placeOfArrival
+  @NotNull
+  String placeOfArrival
 
-    @NotNull
-    LocalDate departureDate
+  @NotNull
+  LocalDate departureDate
 
-    @Transient
-    Boolean isOneway
+  @Transient
+  Boolean isOneway
 
-    @Transient
-    LocalDate returningDate
+  @Transient
+  LocalDate returningDate
 
-    @NotNull
-    TripClass tripClass
+  @NotNull
+  TripClass tripClass
 
-    @DBRef
-    Map<Integer, Profile> passengers = new HashMap<>()
+  @DBRef
+  Map<Integer, Profile> passengers = new HashMap<>()
 
-    @DBRef
-    Plane plane
-
-    boolean equals(o) {
-        if (this.is(o)) return true
-        if (!(o instanceof Trip)) return false
-
-        Trip trip = (Trip) o
-
-        if (departureDate != trip.departureDate) return false
-        if (placeOfArrival != trip.placeOfArrival) return false
-        if (placeOfDeparture != trip.placeOfDeparture) return false
-        if (plane.id != trip.plane.id) return false
-        if (tripClass != trip.tripClass) return false
-
-        return true
-    }
+  @DBRef
+  Plane plane
 }

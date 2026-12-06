@@ -9,18 +9,18 @@ import org.springframework.validation.annotation.Validated
 @ConfigurationProperties(prefix = "booking.security.jwt")
 class JwtProperties {
 
-    @NotBlank
-    String secret
+  @NotBlank
+  String secret
 
-    @NotBlank
-    String issuer
+  @NotBlank
+  String issuer
 
-    @Min(1L)
-    long accessTokenValiditySeconds
+  @Min(1L)
+  long accessTokenValiditySeconds
 
-    @NotBlank
-    String header
+  @NotBlank
+  String header
 
-    @NotBlank
-    String tokenPrefix
+  @NotBlank
+  String tokenPrefix
 }

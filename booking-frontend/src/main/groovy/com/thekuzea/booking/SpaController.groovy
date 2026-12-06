@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.GetMapping
 @Controller
 class SpaController {
 
-    @GetMapping(path = ["/", "/{path:[^\\.]+}"])
-    String forward() {
-        return "forward:/index.html";
-    }
+  @GetMapping(path = ["/", "/{path:[^\\.]+}"])
+  String forward() {
+    return "forward:/index.html";
+  }
 }

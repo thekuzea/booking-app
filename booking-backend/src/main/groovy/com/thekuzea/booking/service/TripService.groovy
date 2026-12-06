@@ -4,18 +4,17 @@ import com.thekuzea.booking.model.entity.Trip
 
 interface TripService {
 
-    List<Trip> getAll()
+  List<Trip> getAll()
 
-    Trip getById(String id)
+  Trip getById(String id)
 
-    List<Trip> getSpecifiedOneway(Trip trip)
+  List<Trip> getSpecifiedOneway(Trip trip)
 
-    List<List<Trip>> getSpecifiedWithReturn(Trip trip)
+  List<List<Trip>> getSpecifiedWithReturn(Trip trip)
 
-    Trip save(Trip trip)
+  Trip save(Trip trip)
 
-    Trip update(String id, Trip trip)
+  Trip update(String id, Trip trip)
 
-    Trip delete(String id)
-
+  Trip delete(String id)
 }

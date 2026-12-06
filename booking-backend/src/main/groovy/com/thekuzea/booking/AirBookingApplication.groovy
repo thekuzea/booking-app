@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 @SpringBootApplication
 class AirBookingApplication {
 
-    static void main(String[] args) {
-        SpringApplication.run AirBookingApplication, args
-    }
+  static void main(final String[] args) {
+    SpringApplication.run AirBookingApplication, args
+  }
 }

@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 class FrontendApplication {
 
-    static void main(String[] args) {
-        SpringApplication.run FrontendApplication, args
-    }
+  static void main(final String[] args) {
+    SpringApplication.run FrontendApplication, args
+  }
 }

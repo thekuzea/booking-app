@@ -1,5 +1,6 @@
 package com.thekuzea.booking.controller
 
+import groovy.transform.TupleConstructor
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -17,74 +18,68 @@ import com.thekuzea.booking.service.TripService
 
 @RestController
 @RequestMapping("/trips")
+@TupleConstructor(includeFields = true, defaults = false)
 class TripController {
 
-    @Autowired
-    TripService tripService
+  private final TripService tripService
 
-    @GetMapping("{id}")
-    Trip getOne(@PathVariable("id") String id) {
+  @GetMapping("/{id}")
+  Trip getOne(@PathVariable("id") final String id) {
+    return tripService.getById(id)
+  }
 
-        return tripService.getById(id)
+  @GetMapping
+  List<Trip> getAll() {
+    return tripService.getAll()
+  }
+
+  @PostMapping("/specified")
+  ResponseEntity<?> getSpecifiedTrip(@RequestBody final Trip trip) {
+    if (trip.isOneway) {
+      final List<Trip> foundTrips = tripService.getSpecifiedOneway(trip)
+      if (foundTrips != null) {
+        return new ResponseEntity<List<Trip>>(foundTrips, HttpStatus.OK)
+      }
+    } else {
+      final List<List<Trip>> tripsWithReturn = tripService.getSpecifiedWithReturn(trip)
+      if (tripsWithReturn != null) {
+        return new ResponseEntity<List<List<Trip>>>(tripsWithReturn, HttpStatus.OK)
+      }
     }
 
-    @GetMapping("")
-    List<Trip> getAll() {
-        return tripService.getAll()
+    return new ResponseEntity<>(new String("Unable to find trips by this data."), HttpStatus.CONFLICT)
+  }
+
+  @PostMapping
+  ResponseEntity<?> addTrip(@RequestBody final Trip trip) {
+    if (tripService.save(trip) != null) {
+      return new ResponseEntity<>(HttpStatus.CREATED)
     }
 
-    @PostMapping("specified")
-    ResponseEntity<?> getSpecifiedTrip(@RequestBody Trip trip) {
-        List<Trip> foundTrips
-        List<List<Trip>> tripsWithReturn
+    return new ResponseEntity<>(new String("Unable to save trip. It already exists."), HttpStatus.CONFLICT)
+  }
 
-        if(trip.isOneway) {
-            foundTrips = tripService.getSpecifiedOneway(trip)
+  @PutMapping("/{id}")
+  ResponseEntity<?> updateTrip(@PathVariable("id") final String id, @RequestBody final Trip trip) {
+    final Trip currentTrip = tripService.update(id, trip)
 
-            if (foundTrips != null) {
-                return new ResponseEntity<List<Trip>>(foundTrips, HttpStatus.OK)
-            }
-        } else {
-            tripsWithReturn = tripService.getSpecifiedWithReturn(trip)
-
-            if (tripsWithReturn != null) {
-                return new ResponseEntity<List<List<Trip>>>(tripsWithReturn, HttpStatus.OK)
-            }
-        }
-
-        return new ResponseEntity<>(new String("Unable to find trips by this data."), HttpStatus.CONFLICT)
+    if (currentTrip == null) {
+      return new ResponseEntity(new String("Unable to update trip with id: " + id + ". It's not found."),
+          HttpStatus.NOT_FOUND)
     }
 
-    @PostMapping("")
-    ResponseEntity<?> addTrip(@RequestBody Trip trip) {
-        if (tripService.save(trip) != null) {
-            return new ResponseEntity<>(HttpStatus.CREATED)
-        }
+    return new ResponseEntity<Trip>(currentTrip, HttpStatus.OK)
+  }
 
-        return new ResponseEntity<>(new String("Unable to save trip. It already exists."), HttpStatus.CONFLICT)
+  @DeleteMapping("/{id}")
+  ResponseEntity<?> deleteTrip(@PathVariable("id") final String id) {
+    final Trip deletedTrip = tripService.delete(id)
+
+    if (deletedTrip == null) {
+      return new ResponseEntity(new String("Unable to delete trip with id " + id + ". It's not found."),
+          HttpStatus.NOT_FOUND)
     }
 
-    @PutMapping(value = "{id}")
-    ResponseEntity<?> updateTrip(@PathVariable("id") String id, @RequestBody Trip trip) {
-        Trip currentTrip = tripService.update(id, trip)
-
-        if (currentTrip == null) {
-            return new ResponseEntity(new String("Unable to update trip with id: " + id + ". It's not found."),
-                    HttpStatus.NOT_FOUND)
-        }
-
-        return new ResponseEntity<Trip>(currentTrip, HttpStatus.OK)
-    }
-
-    @DeleteMapping(value = "{id}")
-    ResponseEntity<?> deleteTrip(@PathVariable("id") String id) {
-        Trip deletedTrip = tripService.delete(id)
-
-        if (deletedTrip == null) {
-            return new ResponseEntity(new String("Unable to delete trip with id " + id + ". It's not found."),
-                    HttpStatus.NOT_FOUND)
-        }
-
-        return new ResponseEntity<>(HttpStatus.OK)
-    }
+    return new ResponseEntity<>(HttpStatus.OK)
+  }
 }

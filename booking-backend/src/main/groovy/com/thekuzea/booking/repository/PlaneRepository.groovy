@@ -7,6 +7,5 @@ import org.springframework.stereotype.Repository
 @Repository
 interface PlaneRepository extends MongoRepository<Plane, String> {
 
-    Plane findByName(String name)
-
+  Plane findByName(String name)
 }

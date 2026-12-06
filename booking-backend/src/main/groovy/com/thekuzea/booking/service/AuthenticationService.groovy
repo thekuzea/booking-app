@@ -4,5 +4,5 @@ import com.thekuzea.booking.model.dto.LoginUserDto
 
 interface AuthenticationService {
 
-    String generateToken(LoginUserDto loginUserDto)
+  String generateToken(LoginUserDto loginUserDto)
 }

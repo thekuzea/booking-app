@@ -1,6 +1,6 @@
 package com.thekuzea.booking.config
 
-import org.springframework.beans.factory.annotation.Autowired
+import groovy.transform.TupleConstructor
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -25,73 +25,73 @@ import com.thekuzea.booking.config.jwt.JwtAuthenticationFilter
 import com.thekuzea.booking.config.jwt.props.JwtProperties
 import com.thekuzea.booking.config.jwt.JwtTokenUtil
 
-@Configuration
+@Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
 @EnableMethodSecurity
 @EnableConfigurationProperties(JwtProperties)
+@TupleConstructor(includeFields = true, defaults = false)
 class WebSecurityConfig implements WebMvcConfigurer {
 
-    @Autowired
-    JwtAuthenticationEntryPoint unauthorizedHandler
+  private final JwtAuthenticationEntryPoint unauthorizedHandler
 
-    @Bean
-    PasswordEncoder encoder() {
-        return new BCryptPasswordEncoder()
-    }
+  @Bean
+  PasswordEncoder encoder() {
+    return new BCryptPasswordEncoder()
+  }
 
-    @Bean
-    AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
-                                                PasswordEncoder passwordEncoder) {
+  @Bean
+  AuthenticationManager authenticationManager(final UserDetailsService userDetailsService,
+                                              final PasswordEncoder passwordEncoder) {
 
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider()
-        provider.setUserDetailsService(userDetailsService)
-        provider.setPasswordEncoder(passwordEncoder)
-        return new ProviderManager(provider)
-    }
+    DaoAuthenticationProvider provider = new DaoAuthenticationProvider()
+    provider.setUserDetailsService(userDetailsService)
+    provider.setPasswordEncoder(passwordEncoder)
+    return new ProviderManager(provider)
+  }
 
-    @Bean
-    JwtAuthenticationFilter authenticationTokenFilterBean(UserDetailsService userDetailsService,
-                                                          JwtTokenUtil jwtTokenUtil,
-                                                          JwtProperties jwtProperties) {
+  @Bean
+  JwtAuthenticationFilter authenticationTokenFilterBean(final UserDetailsService userDetailsService,
+                                                        final JwtTokenUtil jwtTokenUtil,
+                                                        final JwtProperties jwtProperties) {
 
-        return new JwtAuthenticationFilter(userDetailsService, jwtTokenUtil, jwtProperties)
-    }
+    return new JwtAuthenticationFilter(userDetailsService, jwtTokenUtil, jwtProperties)
+  }
 
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter authenticationTokenFilter)
-            throws Exception {
+  @Bean
+  SecurityFilterChain securityFilterChain(final HttpSecurity http,
+                                          final JwtAuthenticationFilter authenticationTokenFilter) throws Exception {
 
-        http.cors(Customizer.withDefaults())
-                .csrf { csrf -> csrf.disable() }
-                .authorizeHttpRequests { auth ->
-                    auth.requestMatchers("/tokens/generate-token", "/profiles/registration").permitAll()
-                            .anyRequest().authenticated()
-                }
-                .exceptionHandling { exception ->
-                    exception.authenticationEntryPoint(unauthorizedHandler)
-                }
-                .sessionManagement { session ->
-                    session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                }
-                .addFilterBefore(authenticationTokenFilter, UsernamePasswordAuthenticationFilter)
+    http.cors(Customizer.withDefaults())
+        .csrf { csrf -> csrf.disable() }
+        .authorizeHttpRequests { auth ->
+          auth.requestMatchers("/tokens/generate-token", "/profiles/registration").permitAll()
+              .anyRequest().authenticated()
+        }
+        .exceptionHandling { exception ->
+          exception.authenticationEntryPoint(unauthorizedHandler)
+        }
+        .sessionManagement { session ->
+          session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+        }
+        .addFilterBefore(authenticationTokenFilter, UsernamePasswordAuthenticationFilter)
 
-        return http.build()
-    }
+    return http.build()
+  }
 
-    @Override
-    void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/**")
-                .allowedOrigins("http://localhost:8085")
-                .allowedMethods(
-                        "GET",
-                        "POST",
-                        "PUT",
-                        "PATCH",
-                        "DELETE",
-                        "OPTIONS"
-                )
-                .allowedHeaders("*")
-                .allowCredentials(true)
-                .maxAge(3600)
-    }
+  @Override
+  void addCorsMappings(final CorsRegistry registry) {
+    registry.addMapping("/**")
+        .allowedOrigins("http://localhost:8085")
+        .allowedMethods(
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+            "OPTIONS"
+        )
+        .allowedHeaders("*")
+        .allowCredentials(true)
+        .maxAge(3600)
+  }
 }

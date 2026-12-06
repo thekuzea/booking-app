@@ -16,33 +16,33 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class SpaControllerTests {
 
-    @Autowired
-    MockMvc mockMvc
+  @Autowired
+  MockMvc mockMvc
 
-    @Test
-    void servesAngularAtTheRoot() {
-        mockMvc.perform(get("/"))
-                .andExpect(status().isOk())
-                .andExpect(forwardedUrl("/index.html"))
-    }
+  @Test
+  void servesAngularAtTheRoot() {
+    mockMvc.perform(get("/"))
+        .andExpect(status().isOk())
+        .andExpect(forwardedUrl("/index.html"))
+  }
 
-    @Test
-    void forwardsAngularRoutesToTheApplicationShell() {
-        mockMvc.perform(get("/trip-search"))
-                .andExpect(status().isOk())
-                .andExpect(forwardedUrl("/index.html"))
-    }
+  @Test
+  void forwardsAngularRoutesToTheApplicationShell() {
+    mockMvc.perform(get("/trip-search"))
+        .andExpect(status().isOk())
+        .andExpect(forwardedUrl("/index.html"))
+  }
 
-    @Test
-    void servesTheAngularApplicationShell() {
-        mockMvc.perform(get("/index.html"))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("<app-root>")))
-    }
+  @Test
+  void servesTheAngularApplicationShell() {
+    mockMvc.perform(get("/index.html"))
+        .andExpect(status().isOk())
+        .andExpect(content().string(containsString("<app-root>")))
+  }
 
-    @Test
-    void servesStaticAssetsDirectly() {
-        mockMvc.perform(get("/favicon.ico"))
-                .andExpect(status().isOk())
-    }
+  @Test
+  void servesStaticAssetsDirectly() {
+    mockMvc.perform(get("/favicon.ico"))
+        .andExpect(status().isOk())
+  }
 }

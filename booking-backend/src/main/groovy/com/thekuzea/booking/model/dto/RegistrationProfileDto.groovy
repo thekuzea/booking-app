@@ -8,26 +8,26 @@ import jakarta.validation.constraints.Pattern
 @Immutable
 class RegistrationProfileDto {
 
-    @NotNull
-    String username
+  @NotNull
+  String username
 
-    @NotNull
-    String firstName
+  @NotNull
+  String firstName
 
-    @NotNull
-    String lastName
+  @NotNull
+  String lastName
 
-    @NotNull
-    @Email
-    String email
+  @NotNull
+  @Email
+  String email
 
-    @NotNull
-    String password
+  @NotNull
+  String password
 
-    @NotNull
-    String confirmPassword
+  @NotNull
+  String confirmPassword
 
-    @NotNull
-    @Pattern(regexp = "^\\+?[1-9][0-9]{7,14}\$")
-    String phoneNumber
+  @NotNull
+  @Pattern(regexp = "^\\+?[1-9][0-9]{7,14}\$")
+  String phoneNumber
 }

@@ -17,18 +17,18 @@ import com.thekuzea.booking.repository.ProfileRepository
 @TupleConstructor(includeFields = true, defaults = false)
 class UserDetailsServiceImpl implements UserDetailsService {
 
-    private final ProfileRepository profileRepository
+  private final ProfileRepository profileRepository
 
-    @Override
-    UserDetails loadUserByUsername(final String username) throws UsernameNotFoundException {
-        final Profile profile = profileRepository.findById(username).get()
-        if (profile == null) {
-            throw new UsernameNotFoundException("Invalid username or password.")
-        }
-
-        final Set<GrantedAuthority> grantedAuthorities = new HashSet<>()
-        grantedAuthorities.add(new SimpleGrantedAuthority(DefaultProfileConstants.DEFAULT_PROFILE_ROLE))
-
-        return new User(profile.getUsername(), profile.getPassword(), grantedAuthorities)
+  @Override
+  UserDetails loadUserByUsername(final String username) throws UsernameNotFoundException {
+    final Profile profile = profileRepository.findById(username).get()
+    if (profile == null) {
+      throw new UsernameNotFoundException("Invalid username or password.")
     }
+
+    final Set<GrantedAuthority> grantedAuthorities = new HashSet<>()
+    grantedAuthorities.add(new SimpleGrantedAuthority(DefaultProfileConstants.DEFAULT_PROFILE_ROLE))
+
+    return new User(profile.getUsername(), profile.getPassword(), grantedAuthorities)
+  }
 }

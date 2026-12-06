@@ -18,82 +18,81 @@ import com.thekuzea.booking.service.ProfileService
 @TupleConstructor(includeFields = true, defaults = false)
 class ProfileServiceImpl implements ProfileService {
 
-    private final ProfileRepository profileRepository
+  private final ProfileRepository profileRepository
 
-    private final ProfileMapper profileMapper
+  private final ProfileMapper profileMapper
 
-    private final BCryptPasswordEncoder bCryptPasswordEncoder
+  private final BCryptPasswordEncoder bCryptPasswordEncoder
 
-    @Override
-    Profile getByUsername(String username) {
-        return profileRepository.findById(username).get()
+  @Override
+  Profile getByUsername(final String username) {
+    return profileRepository.findById(username).get()
+  }
+
+  @Override
+  List<Profile> getAll() {
+    return profileRepository.findAll()
+  }
+
+  @Override
+  RegistrationProfileResponseDto register(final RegistrationProfileDto registrationProfileDto) {
+    final Optional<Profile> foundProfile = profileRepository.findById(registrationProfileDto.getUsername())
+    if (foundProfile.isPresent()) {
+      throw new ProfileAlreadyExistsException(registrationProfileDto.getUsername())
     }
 
-    @Override
-    List<Profile> getAll() {
-        return profileRepository.findAll()
+    if (registrationProfileDto.getPassword() != registrationProfileDto.getConfirmPassword()) {
+      throw new PasswordMismatchException()
     }
 
-    @Override
-    RegistrationProfileResponseDto register(RegistrationProfileDto registrationProfileDto) {
-        Optional<Profile> foundProfile = profileRepository.findById(registrationProfileDto.getUsername())
-        if (foundProfile.isPresent()) {
-            throw new ProfileAlreadyExistsException(registrationProfileDto.getUsername())
-        }
+    final Profile profile = profileMapper.toProfileEntity(registrationProfileDto)
+    profile.setPassword(bCryptPasswordEncoder.encode(registrationProfileDto.getPassword()))
+    profile.setRole(DefaultProfileConstants.DEFAULT_PROFILE_ROLE)
 
-        if (registrationProfileDto.getPassword() != registrationProfileDto.getConfirmPassword()) {
-            throw new PasswordMismatchException()
-        }
+    final Profile savedProfile = profileRepository.save(profile)
+    return profileMapper.toRegistrationProfileResponse(savedProfile)
+  }
 
-        Profile profile = profileMapper.toProfileEntity(registrationProfileDto)
-        profile.setPassword(bCryptPasswordEncoder.encode(registrationProfileDto.getPassword()))
-        profile.setRole(DefaultProfileConstants.DEFAULT_PROFILE_ROLE)
+  @Override
+  Profile update(final String username, final Profile profile) {
+    Profile currentProfile
 
-        Profile savedProfile = profileRepository.save(profile)
-        return profileMapper.toRegistrationProfileResponse(savedProfile)
+    try {
+      currentProfile = profileRepository.findById(username).get()
+    } catch (NoSuchElementException ignored) {
+      return null
     }
 
-    @Override
-    Profile update(String username, Profile profile) {
-        Profile currentProfile
+    if (currentProfile != null) {
+      if (profile.firstName != null) {
+        currentProfile.firstName = profile.firstName
+      }
+      if (profile.lastName != null) {
+        currentProfile.lastName = profile.lastName
+      }
+      if (profile.password != null) {
+        currentProfile.password = bCryptPasswordEncoder.encode(profile.password)
+      }
+      if (profile.phoneNumber != null) {
+        currentProfile.phoneNumber = profile.phoneNumber
+      }
 
-        try {
-            currentProfile = profileRepository.findById(username).get()
-        } catch (NoSuchElementException ignored) {
-            return null
-        }
-
-        if(currentProfile != null) {
-            if(profile.firstName != null) {
-                currentProfile.firstName = profile.firstName
-            }
-            if (profile.lastName != null) {
-                currentProfile.lastName = profile.lastName
-            }
-            if (profile.password != null) {
-                currentProfile.password = bCryptPasswordEncoder.encode(profile.password)
-            }
-            if (profile.phoneNumber != null) {
-                currentProfile.phoneNumber = profile.phoneNumber
-            }
-
-            profileRepository.save(currentProfile)
-            return currentProfile
-        }
-
-        return null
+      profileRepository.save(currentProfile)
+      return currentProfile
     }
 
-    @Override
-    Profile delete(String username) {
-        Optional<Profile> profile = profileRepository.findById(username)
+    return null
+  }
 
-        if (profile.isPresent()) {
-            profileRepository.delete(profile.get())
+  @Override
+  Profile delete(final String username) {
+    final Optional<Profile> profile = profileRepository.findById(username)
 
-            return profile.get()
-        }
-
-        return null
+    if (profile.isPresent()) {
+      profileRepository.delete(profile.get())
+      return profile.get()
     }
+
+    return null
+  }
 }

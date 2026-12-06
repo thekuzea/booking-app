@@ -13,23 +13,23 @@ import com.thekuzea.booking.model.exception.ProfileAlreadyExistsException
 @ControllerAdvice
 class BookingAppExceptionHandler {
 
-    private static final String SOURCE = "BookingApplication"
+  private static final String SOURCE = "BookingApplication"
 
-    @ExceptionHandler(ProfileAlreadyExistsException.class)
-    ResponseEntity<ErrorDto> handleProfileAlreadyExistsException(final ProfileAlreadyExistsException e) {
-        final ErrorDto errorDto = new ErrorDto(SOURCE, "PROFILE_ALREADY_EXISTS", e.getMessage(), false)
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto)
-    }
+  @ExceptionHandler(ProfileAlreadyExistsException)
+  ResponseEntity<ErrorDto> handleProfileAlreadyExistsException(final ProfileAlreadyExistsException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "PROFILE_ALREADY_EXISTS", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto)
+  }
 
-    @ExceptionHandler(PasswordMismatchException.class)
-    ResponseEntity<ErrorDto> handlePasswordMismatchException(final PasswordMismatchException e) {
-        final ErrorDto errorDto = new ErrorDto(SOURCE, "PASSWORD_MISMATCH", e.getMessage(), false)
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorDto)
-    }
+  @ExceptionHandler(PasswordMismatchException)
+  ResponseEntity<ErrorDto> handlePasswordMismatchException(final PasswordMismatchException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "PASSWORD_MISMATCH", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorDto)
+  }
 
-    @ExceptionHandler(AuthenticationException.class)
-    ResponseEntity<ErrorDto> handleAuthenticationException(final AuthenticationException e) {
-        final ErrorDto errorDto = new ErrorDto(SOURCE, "AUTHENTICATION_FAILURE", e.getMessage(), false)
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorDto)
-    }
+  @ExceptionHandler(AuthenticationException)
+  ResponseEntity<ErrorDto> handleAuthenticationException(final AuthenticationException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "AUTHENTICATION_FAILURE", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorDto)
+  }
 }

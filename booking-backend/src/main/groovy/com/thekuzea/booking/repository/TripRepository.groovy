@@ -11,7 +11,6 @@ import java.time.LocalDate
 @Repository
 interface TripRepository extends MongoRepository<Trip, String> {
 
-    @Query("{'placeOfDeparture' : ?0, 'placeOfArrival' : ?1, 'departureDate' : ?2, 'tripClass': ?3}")
-    List<Trip> searchSpecifiedTrip(String placeOfDeparture, String placeOfArrival, LocalDate departureDate, TripClass tripClass)
-
+  @Query("{'placeOfDeparture' : ?0, 'placeOfArrival' : ?1, 'departureDate' : ?2, 'tripClass': ?3}")
+  List<Trip> searchSpecifiedTrip(String placeOfDeparture, String placeOfArrival, LocalDate departureDate, TripClass tripClass)
 }

@@ -10,17 +10,17 @@ import com.thekuzea.booking.model.entity.Profile
 @Component
 class ProfileMapper {
 
-    private final ModelMapper mapper = new ModelMapper()
+  private final ModelMapper mapper = new ModelMapper()
 
-    Profile toProfileEntity(RegistrationProfileDto dto) {
-        Profile entity = new Profile()
-        mapper.map(dto, entity)
-        return entity
-    }
+  Profile toProfileEntity(RegistrationProfileDto dto) {
+    Profile entity = new Profile()
+    mapper.map(dto, entity)
+    return entity
+  }
 
-    RegistrationProfileResponseDto toRegistrationProfileResponse(Profile entity) {
-        RegistrationProfileResponseDto dto = new RegistrationProfileResponseDto()
-        mapper.map(entity, dto)
-        return dto
-    }
+  RegistrationProfileResponseDto toRegistrationProfileResponse(Profile entity) {
+    RegistrationProfileResponseDto dto = new RegistrationProfileResponseDto()
+    mapper.map(entity, dto)
+    return dto
+  }
 }

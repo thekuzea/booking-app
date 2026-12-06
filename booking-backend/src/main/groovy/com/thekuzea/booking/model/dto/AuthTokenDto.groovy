@@ -5,5 +5,5 @@ import groovy.transform.Immutable
 @Immutable
 class AuthTokenDto {
 
-    String token
+  String token
 }

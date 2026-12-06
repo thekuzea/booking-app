@@ -10,11 +10,11 @@ import jakarta.servlet.http.HttpServletResponse
 @Component
 class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint, Serializable {
 
-    @Override
-    void commence(HttpServletRequest request,
-                  HttpServletResponse response,
-                  AuthenticationException authException) throws IOException {
+  @Override
+  void commence(final HttpServletRequest request,
+                final HttpServletResponse response,
+                final AuthenticationException authException) throws IOException {
 
-        response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized")
-    }
+    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized")
+  }
 }

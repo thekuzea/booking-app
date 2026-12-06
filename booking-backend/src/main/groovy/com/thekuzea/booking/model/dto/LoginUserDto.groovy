@@ -5,7 +5,7 @@ import groovy.transform.Immutable
 @Immutable
 class LoginUserDto {
 
-    String username
+  String username
 
-    String password
+  String password
 }

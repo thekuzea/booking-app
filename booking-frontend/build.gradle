@@ -1,18 +1,18 @@
 import com.github.gradle.node.npm.task.NpmTask
 
 buildscript {
-    ext {
-        springBootVersion = '3.5.7'
-        gradleNodeVersion = '7.1.0'
-    }
-    repositories {
-        mavenCentral()
-        gradlePluginPortal()
-    }
-    dependencies {
-        classpath("org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}")
-        classpath("com.github.node-gradle:gradle-node-plugin:${gradleNodeVersion}")
-    }
+  ext {
+    springBootVersion = '3.5.7'
+    gradleNodeVersion = '7.1.0'
+  }
+  repositories {
+    mavenCentral()
+    gradlePluginPortal()
+  }
+  dependencies {
+    classpath("org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}")
+    classpath("com.github.node-gradle:gradle-node-plugin:${gradleNodeVersion}")
+  }
 }
 
 apply plugin: 'groovy'
@@ -23,56 +23,56 @@ apply plugin: 'com.github.node-gradle.node'
 group = 'com.thekuzea.booking'
 version = '0.0.1-SNAPSHOT'
 java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(21)
+  }
 }
 
 repositories {
-    mavenCentral()
-}
-
-dependencies {
-    implementation('org.springframework.boot:spring-boot-starter-web')
-
-    implementation('org.apache.groovy:groovy')
-
-    testImplementation('org.springframework.boot:spring-boot-starter-test')
+  mavenCentral()
 }
 
 test {
-    useJUnitPlatform()
+  useJUnitPlatform()
+}
+
+dependencies {
+  implementation('org.springframework.boot:spring-boot-starter-web')
+
+  implementation('org.apache.groovy:groovy')
+
+  testImplementation('org.springframework.boot:spring-boot-starter-test')
 }
 
 // Node configuration
 node {
-    version = '22.22.3'
-    download = true
-    nodeProjectDir = file("$projectDir/client")
+  version = '22.22.3'
+  download = true
+  nodeProjectDir = file("$projectDir/client")
 }
 
 // Build Angular
 task buildAngular(type: NpmTask) {
-    dependsOn npmInstall
+  dependsOn npmInstall
 
-    args = ['run', 'build']
+  args = ['run', 'build']
 
-    inputs.dir("$projectDir/client/src")
-    inputs.files(
-            "$projectDir/client/package.json",
-            "$projectDir/client/package-lock.json",
-            "$projectDir/client/angular.json",
-            "$projectDir/client/tsconfig.json"
-    )
+  inputs.dir("$projectDir/client/src")
+  inputs.files(
+      "$projectDir/client/package.json",
+      "$projectDir/client/package-lock.json",
+      "$projectDir/client/angular.json",
+      "$projectDir/client/tsconfig.json"
+  )
 
-    outputs.dir("$projectDir/client/dist")
+  outputs.dir("$projectDir/client/dist")
 }
 
 // Package Angular into Spring Boot
 processResources {
-    dependsOn buildAngular
+  dependsOn buildAngular
 
-    from("$projectDir/client/dist/browser") {
-        into 'static'
-    }
+  from("$projectDir/client/dist/browser") {
+    into 'static'
+  }
 }

@@ -6,18 +6,18 @@ import org.springframework.data.mongodb.core.mapping.Document
 @Document(collection = "profiles")
 class Profile {
 
-    @Id
-    String username
+  @Id
+  String username
 
-    String firstName
+  String firstName
 
-    String lastName
+  String lastName
 
-    String email
+  String email
 
-    String password
+  String password
 
-    String phoneNumber
+  String phoneNumber
 
-    String role
+  String role
 }

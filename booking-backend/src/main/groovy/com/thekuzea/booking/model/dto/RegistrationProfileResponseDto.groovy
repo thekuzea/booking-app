@@ -2,15 +2,15 @@ package com.thekuzea.booking.model.dto
 
 class RegistrationProfileResponseDto {
 
-    String username
+  String username
 
-    String firstName
+  String firstName
 
-    String lastName
+  String lastName
 
-    String email
+  String email
 
-    String phoneNumber
+  String phoneNumber
 
-    String role
+  String role
 }

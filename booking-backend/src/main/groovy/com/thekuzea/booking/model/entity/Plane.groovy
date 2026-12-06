@@ -7,12 +7,11 @@ import org.springframework.data.mongodb.core.mapping.Document
 @Document(collection = "planes")
 class Plane {
 
-    @Id
-    String id
+  @Id
+  String id
 
-    String name
+  String name
 
-    @DBRef
-    List<Trip> trips
-
+  @DBRef
+  List<Trip> trips
 }
