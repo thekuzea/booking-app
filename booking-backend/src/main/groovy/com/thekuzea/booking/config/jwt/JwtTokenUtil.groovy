@@ -2,7 +2,6 @@ package com.thekuzea.booking.config.jwt
 
 import com.thekuzea.booking.config.jwt.props.JwtProperties
 import com.thekuzea.booking.model.constant.DefaultProfileConstants
-import com.thekuzea.booking.model.entity.Profile
 import io.jsonwebtoken.Claims
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.SignatureAlgorithm
@@ -13,6 +12,8 @@ import org.springframework.stereotype.Component
 
 import java.util.function.Function
 import javax.crypto.SecretKey
+
+import com.thekuzea.booking.model.dto.LoginUserDto
 
 @Component
 class JwtTokenUtil {
@@ -55,8 +56,8 @@ class JwtTokenUtil {
                 claims.getExpiration().after(new Date())
     }
 
-    String generateToken(Profile profile) {
-        return doGenerateToken(profile.getUsername())
+    String generateToken(LoginUserDto loginUserDto) {
+        return doGenerateToken(loginUserDto.getUsername())
     }
 
     private String doGenerateToken(String subject) {

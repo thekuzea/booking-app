@@ -1,5 +1,7 @@
 package com.thekuzea.booking.service
 
+import com.thekuzea.booking.model.dto.RegistrationProfileDto
+import com.thekuzea.booking.model.dto.RegistrationProfileResponseDto
 import com.thekuzea.booking.model.entity.Profile
 
 interface ProfileService {
@@ -8,7 +10,7 @@ interface ProfileService {
 
     List<Profile> getAll()
 
-    Profile save(Profile profile)
+    RegistrationProfileResponseDto register(RegistrationProfileDto profile)
 
     Profile update(String username, Profile profile)
 

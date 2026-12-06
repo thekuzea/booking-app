@@ -1,0 +1,40 @@
+package com.thekuzea.booking.service.impl
+
+import groovy.transform.TupleConstructor
+import org.springframework.security.authentication.AuthenticationManager
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.Authentication
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.stereotype.Service
+
+import com.thekuzea.booking.config.jwt.JwtTokenUtil
+import com.thekuzea.booking.model.dto.LoginUserDto
+import com.thekuzea.booking.model.exception.ProfileNotFoundException
+import com.thekuzea.booking.repository.ProfileRepository
+import com.thekuzea.booking.service.AuthenticationService
+
+@Service
+@TupleConstructor(includeFields = true, defaults = false)
+class AuthenticationServiceImpl implements AuthenticationService {
+
+    private final ProfileRepository profileRepository
+
+    private final AuthenticationManager authenticationManager
+
+    private final JwtTokenUtil jwtTokenUtil
+
+    @Override
+    String generateToken(final LoginUserDto loginUserDto) {
+        if (profileRepository.findById(loginUserDto.getUsername()).isEmpty()) {
+            throw new ProfileNotFoundException(loginUserDto.getUsername())
+        }
+
+        final UsernamePasswordAuthenticationToken authenticationToken =
+                new UsernamePasswordAuthenticationToken(loginUserDto.getUsername(), loginUserDto.getPassword())
+
+        final Authentication authentication = authenticationManager.authenticate(authenticationToken)
+        SecurityContextHolder.getContext().setAuthentication(authentication)
+
+        return jwtTokenUtil.generateToken(loginUserDto)
+    }
+}

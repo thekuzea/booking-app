@@ -40,6 +40,7 @@ export class RegistrationComponent implements OnInit {
     this.profile.lastName = this.registrationForm.controls['lastName'].value;
     this.profile.email = this.registrationForm.controls['email'].value;
     this.profile.password = this.registrationForm.controls['password'].value;
+    this.profile.confirmPassword = this.registrationForm.controls['confirmPassword'].value;
     this.profile.phoneNumber = this.registrationForm.controls['phoneNumber'].value;
 
     this.profileService.save(this.profile)

@@ -1,21 +1,28 @@
 package com.thekuzea.booking.service.impl
 
-import com.thekuzea.booking.model.constant.DefaultProfileConstants
-import com.thekuzea.booking.model.entity.Profile
-import com.thekuzea.booking.repository.ProfileRepository
-import com.thekuzea.booking.service.ProfileService
-import org.springframework.beans.factory.annotation.Autowired
+import groovy.transform.TupleConstructor
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.stereotype.Service
 
+import com.thekuzea.booking.model.constant.DefaultProfileConstants
+import com.thekuzea.booking.model.dto.RegistrationProfileDto
+import com.thekuzea.booking.model.dto.RegistrationProfileResponseDto
+import com.thekuzea.booking.model.entity.Profile
+import com.thekuzea.booking.model.exception.PasswordMismatchException
+import com.thekuzea.booking.model.exception.ProfileAlreadyExistsException
+import com.thekuzea.booking.model.mapper.ProfileMapper
+import com.thekuzea.booking.repository.ProfileRepository
+import com.thekuzea.booking.service.ProfileService
+
 @Service
+@TupleConstructor(includeFields = true, defaults = false)
 class ProfileServiceImpl implements ProfileService {
 
-    @Autowired
-    ProfileRepository profileRepository
+    private final ProfileRepository profileRepository
 
-    @Autowired
-    BCryptPasswordEncoder bCryptPasswordEncoder
+    private final ProfileMapper profileMapper
+
+    private final BCryptPasswordEncoder bCryptPasswordEncoder
 
     @Override
     Profile getByUsername(String username) {
@@ -28,19 +35,22 @@ class ProfileServiceImpl implements ProfileService {
     }
 
     @Override
-    Profile save(Profile profile) {
-        Optional<Profile> tempProfile = profileRepository.findById(profile.username)
-
-        if (!tempProfile.isPresent()) {
-            profile.password = bCryptPasswordEncoder.encode(profile.password)
-            profile.role = DefaultProfileConstants.DEFAULT_PROFILE_ROLE
-
-            profileRepository.save(profile)
-
-            return profile
+    RegistrationProfileResponseDto register(RegistrationProfileDto registrationProfileDto) {
+        Optional<Profile> foundProfile = profileRepository.findById(registrationProfileDto.getUsername())
+        if (foundProfile.isPresent()) {
+            throw new ProfileAlreadyExistsException(registrationProfileDto.getUsername())
         }
 
-        return null
+        if (registrationProfileDto.getPassword() != registrationProfileDto.getConfirmPassword()) {
+            throw new PasswordMismatchException()
+        }
+
+        Profile profile = profileMapper.toProfileEntity(registrationProfileDto)
+        profile.setPassword(bCryptPasswordEncoder.encode(registrationProfileDto.getPassword()))
+        profile.setRole(DefaultProfileConstants.DEFAULT_PROFILE_ROLE)
+
+        Profile savedProfile = profileRepository.save(profile)
+        return profileMapper.toRegistrationProfileResponse(savedProfile)
     }
 
     @Override

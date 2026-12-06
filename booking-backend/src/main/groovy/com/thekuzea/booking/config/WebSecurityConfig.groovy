@@ -64,7 +64,7 @@ class WebSecurityConfig implements WebMvcConfigurer {
         http.cors(Customizer.withDefaults())
                 .csrf { csrf -> csrf.disable() }
                 .authorizeHttpRequests { auth ->
-                    auth.requestMatchers("/token/**", "/profiles/registration").permitAll()
+                    auth.requestMatchers("/tokens/generate-token", "/profiles/registration").permitAll()
                             .anyRequest().authenticated()
                 }
                 .exceptionHandling { exception ->

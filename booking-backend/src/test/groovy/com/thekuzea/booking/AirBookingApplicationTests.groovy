@@ -1,15 +1,16 @@
 package com.thekuzea.booking
 
+import io.jsonwebtoken.JwtException
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.userdetails.User
+
 import com.thekuzea.booking.config.jwt.JwtTokenUtil
 import com.thekuzea.booking.config.jwt.props.JwtProperties
 import com.thekuzea.booking.model.constant.DefaultProfileConstants
-import com.thekuzea.booking.model.entity.Profile
-import org.springframework.beans.factory.annotation.Autowired
-import org.junit.jupiter.api.Test
-import org.springframework.boot.test.context.SpringBootTest
-import io.jsonwebtoken.JwtException
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.core.userdetails.User
+import com.thekuzea.booking.model.dto.LoginUserDto
 
 import static org.junit.jupiter.api.Assertions.assertEquals
 import static org.junit.jupiter.api.Assertions.assertFalse
@@ -28,8 +29,8 @@ class AirBookingApplicationTests {
 
     @Test
     void generatedTokenContainsAndValidatesUsername() {
-        Profile profile = new Profile(username: "test.user")
-        String token = jwtTokenUtil.generateToken(profile)
+        LoginUserDto loginUserDto = new LoginUserDto(username: "test.user")
+        String token = jwtTokenUtil.generateToken(loginUserDto)
 
         assertEquals("test.user", jwtTokenUtil.getUsernameFromToken(token))
         assertEquals("http://localhost:8080", jwtTokenUtil.getClaimFromToken(token, { claims -> claims.getIssuer() }))
@@ -54,7 +55,7 @@ class AirBookingApplicationTests {
                 header: "Authorization",
                 tokenPrefix: "Bearer "
         )
-        String token = new JwtTokenUtil(otherIssuerProperties).generateToken(new Profile(username: "test.user"))
+        String token = new JwtTokenUtil(otherIssuerProperties).generateToken(new LoginUserDto(username: "test.user"))
 
         assertThrows(JwtException, { jwtTokenUtil.getUsernameFromToken(token) })
     }
