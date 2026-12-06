@@ -1,12 +1,10 @@
 import {Component, OnInit} from '@angular/core';
-import {Profile} from "../../shared/models/profile.model";
 import {Router} from "@angular/router";
 import {AuthenticationService} from "../../shared/services/authentication.service";
 import {TokenStorage} from "../../shared/services/token.storage";
 import {FormControl, FormGroup, Validators} from "@angular/forms";
 import {ErrorStateMatcher} from "@angular/material/core";
 import {ProfileService} from "../../shared/services/profile.service";
-import {AppComponent} from "../../app.component";
 
 @Component({
   standalone: false,

@@ -19,16 +19,6 @@ class PlaneServiceImpl implements PlaneService {
   }
 
   @Override
-  Plane getById(final String id) {
-    return planeRepository.findById(id).get()
-  }
-
-  @Override
-  Plane getByName(final String name) {
-    return planeRepository.findByName(name)
-  }
-
-  @Override
   Plane save(final Plane plane) {
     final List<Plane> tempPlaneList = planeRepository.findAll()
 
@@ -40,41 +30,5 @@ class PlaneServiceImpl implements PlaneService {
 
     planeRepository.save(plane)
     return plane
-  }
-
-  @Override
-  Plane update(final String id, final Plane plane) {
-    Plane currentPlane
-
-    try {
-      currentPlane = planeRepository.findById(id).get()
-    } catch (NoSuchElementException ignored) {
-      return null
-    }
-
-    if (currentPlane != null) {
-      if (plane.name != null) {
-        currentPlane.name = plane.name
-      }
-      if (plane.trips != null) {
-        currentPlane.trips = plane.trips
-      }
-
-      planeRepository.save(currentPlane)
-      return currentPlane
-    }
-  }
-
-  @Override
-  Plane delete(final String id) {
-    Optional<Plane> plane = planeRepository.findById(id)
-
-    if (!plane.isPresent()) {
-      planeRepository.delete(plane.get())
-
-      return plane.get()
-    }
-
-    return null
   }
 }

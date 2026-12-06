@@ -1,10 +1,8 @@
 package com.thekuzea.booking.controller
 
 import groovy.transform.TupleConstructor
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -22,11 +20,6 @@ import com.thekuzea.booking.service.TripService
 class TripController {
 
   private final TripService tripService
-
-  @GetMapping("/{id}")
-  Trip getOne(@PathVariable("id") final String id) {
-    return tripService.getById(id)
-  }
 
   @GetMapping
   List<Trip> getAll() {
@@ -69,17 +62,5 @@ class TripController {
     }
 
     return new ResponseEntity<Trip>(currentTrip, HttpStatus.OK)
-  }
-
-  @DeleteMapping("/{id}")
-  ResponseEntity<?> deleteTrip(@PathVariable("id") final String id) {
-    final Trip deletedTrip = tripService.delete(id)
-
-    if (deletedTrip == null) {
-      return new ResponseEntity(new String("Unable to delete trip with id " + id + ". It's not found."),
-          HttpStatus.NOT_FOUND)
-    }
-
-    return new ResponseEntity<>(HttpStatus.OK)
   }
 }

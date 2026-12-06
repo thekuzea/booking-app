@@ -1,6 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Profile } from "../models/profile.model";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
+import { HttpClient } from "@angular/common/http";
 import { Observable } from "rxjs";
 import { TokenStorage } from './token.storage';
 import { Router } from '@angular/router';
@@ -16,7 +15,7 @@ export class AuthenticationService {
   public attemptAuth(username: string, password: string): Observable<any> {
     const credentials = { username: username, password: password };
     console.log('attempAuth ::');
-    return this.http.post(AuthenticationService.API_URL + '/token/generate-token', credentials);
+    return this.http.post(AuthenticationService.API_URL + '/tokens/generate-token', credentials);
   }
 
   public logOut(): void {

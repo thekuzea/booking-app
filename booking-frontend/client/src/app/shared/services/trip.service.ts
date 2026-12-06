@@ -1,4 +1,3 @@
-import {AppComponent} from "../../app.component";
 import {HttpClient} from "@angular/common/http";
 import {Observable} from "rxjs";
 import {Trip} from "../models/trip.model";
@@ -17,7 +16,7 @@ export class TripService {
     return this.http.get<Trip[]>(TripService.SERVICE_URL);
   }
 
-  public getSpectified(trip: Trip): Observable<any> {
+  public getSpecified(trip: Trip): Observable<any> {
     return this.http.post<any>(TripService.SERVICE_URL + "specified", trip)
   }
 
@@ -28,9 +27,4 @@ export class TripService {
   public update(trip: Trip): Observable<Trip> {
     return this.http.put<Trip>(TripService.SERVICE_URL + trip.id, trip);
   }
-
-  public delete(id: string): Observable<Trip> {
-    return this.http.delete<Trip>(TripService.SERVICE_URL + id);
-  }
-
 }

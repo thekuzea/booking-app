@@ -1,7 +1,6 @@
 import {Plane} from "../models/plane.model";
 import {HttpClient} from "@angular/common/http";
 import {Injectable} from "@angular/core";
-import {AppComponent} from "../../app.component";
 import {Observable} from "rxjs";
 
 @Injectable()
@@ -20,13 +19,4 @@ export class PlaneService {
   public save(plane: Plane): Observable<Plane> {
     return this.http.post<Plane>(PlaneService.SERVICE_URL, plane)
   }
-
-  public update(plane: Plane): Observable<Plane> {
-    return this.http.put<Plane>(PlaneService.SERVICE_URL + plane.id, plane);
-  }
-
-  public delete(id: string): Observable<Plane> {
-    return this.http.delete<Plane>(PlaneService.SERVICE_URL + id);
-  }
-
 }

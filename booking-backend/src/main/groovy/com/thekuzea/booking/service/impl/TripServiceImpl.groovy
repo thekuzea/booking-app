@@ -19,11 +19,6 @@ class TripServiceImpl implements TripService {
   }
 
   @Override
-  Trip getById(final String id) {
-    return tripRepository.findById(id).get()
-  }
-
-  @Override
   List<Trip> getSpecifiedOneway(final Trip trip) {
     return tripRepository.searchSpecifiedTrip(trip.placeOfDeparture, trip.placeOfArrival, trip.departureDate,
         trip.tripClass)
@@ -91,19 +86,6 @@ class TripServiceImpl implements TripService {
 
       tripRepository.save(currentTrip)
       return currentTrip
-    }
-
-    return null
-  }
-
-  @Override
-  Trip delete(String id) {
-    final Optional<Trip> trip = tripRepository.findById(id)
-
-    if (!trip.isPresent()) {
-      tripRepository.delete(trip.get())
-
-      return trip.get()
     }
 
     return null

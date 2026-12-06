@@ -34,7 +34,7 @@ export class TripListComponent implements OnInit {
               this.sharedTrip = value;
             });
 
-          this.tripService.getSpectified(this.sharedTrip)
+          this.tripService.getSpecified(this.sharedTrip)
             .subscribe(response => {
               if (this.sharedTrip.isOneway) {
                 this.tripList = response;
@@ -62,5 +62,4 @@ export class TripListComponent implements OnInit {
           console.log("Unable to book trip");
         });
   }
-
 }
