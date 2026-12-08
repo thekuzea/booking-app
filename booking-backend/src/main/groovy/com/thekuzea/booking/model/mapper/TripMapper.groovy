@@ -6,6 +6,7 @@ import org.modelmapper.ModelMapper
 import org.springframework.stereotype.Component
 
 import com.thekuzea.booking.model.dto.RegistrationProfileResponseDto
+import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.dto.TripResponseDto
 import com.thekuzea.booking.model.entity.Profile
 import com.thekuzea.booking.model.entity.Trip
@@ -20,6 +21,30 @@ class TripMapper {
   private final ProfileMapper profileMapper
 
   private final ModelMapper mapper = new ModelMapper()
+
+  Trip toTripEntity(final TripDto dto) {
+    final Trip entity = new Trip()
+    entity.setPlaceOfDeparture(dto.getPlaceOfDeparture())
+    entity.setPlaceOfArrival(dto.getPlaceOfArrival())
+    entity.setDepartureDate(dto.getDepartureDate())
+    entity.setIsOneway(dto.getIsOneway())
+    entity.setReturningDate(dto.getReturningDate())
+    entity.setTripClass(dto.getTripClass())
+
+    if (dto.getPlane() != null) {
+      entity.setPlane(planeMapper.toPlaneEntity(dto.getPlane()))
+    }
+
+    if (dto.getPassengers() != null) {
+      final Map<Integer, Profile> passengers = new HashMap<>()
+      for (Map.Entry<Integer, RegistrationProfileResponseDto> passenger : dto.getPassengers().entrySet()) {
+        passengers.put(passenger.getKey(), profileMapper.toProfileEntity(passenger.getValue()))
+      }
+      entity.setPassengers(passengers)
+    }
+
+    return entity
+  }
 
   TripResponseDto toTripResponseDto(final Trip entity) {
     final TripResponseDto dto = new TripResponseDto()

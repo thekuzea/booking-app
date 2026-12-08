@@ -4,6 +4,9 @@ import groovy.transform.CompileStatic
 import org.junit.jupiter.api.Test
 
 import com.thekuzea.booking.model.dto.TripResponseDto
+import com.thekuzea.booking.model.dto.PlaneResponseDto
+import com.thekuzea.booking.model.dto.RegistrationProfileResponseDto
+import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.entity.Plane
 import com.thekuzea.booking.model.entity.Profile
 import com.thekuzea.booking.model.entity.Trip
@@ -33,5 +36,28 @@ class TripMapperTest {
     assertEquals("Airbus A320", response.getPlane().getName())
     assertNotNull(response.getPassengers())
     assertEquals("Taylor", response.getPassengers().get(1).getFirstName())
+  }
+
+  @Test
+  void toTripEntityMapsTripDtoAndNestedDetails() {
+    final TripDto dto = new TripDto(
+        placeOfDeparture: "A",
+        placeOfArrival: "B",
+        departureDate: LocalDate.of(2026, 1, 10),
+        isOneway: true,
+        tripClass: TripClass.ECONOMY,
+        plane: new PlaneResponseDto(id: "plane-1", name: "Airbus A320"),
+        passengers: [(1): new RegistrationProfileResponseDto(username: "traveler", firstName: "Taylor")]
+    )
+    final TripMapper tripMapper = new TripMapper(new PlaneMapper(), new ProfileMapper())
+
+    final Trip trip = tripMapper.toTripEntity(dto)
+
+    assertEquals("A", trip.getPlaceOfDeparture())
+    assertEquals("B", trip.getPlaceOfArrival())
+    assertEquals(true, trip.getIsOneway())
+    assertEquals("plane-1", trip.getPlane().getId())
+    assertEquals("traveler", trip.getPassengers().get(1).getUsername())
+    assertEquals("Taylor", trip.getPassengers().get(1).getFirstName())
   }
 }

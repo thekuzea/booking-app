@@ -18,6 +18,12 @@ class ProfileMapper {
     return entity
   }
 
+  Profile toProfileEntity(RegistrationProfileResponseDto dto) {
+    Profile entity = new Profile()
+    mapper.map(dto, entity)
+    return entity
+  }
+
   RegistrationProfileResponseDto toRegistrationProfileResponse(Profile entity) {
     RegistrationProfileResponseDto dto = new RegistrationProfileResponseDto()
     mapper.map(entity, dto)

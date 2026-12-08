@@ -5,8 +5,10 @@ import org.apache.commons.collections4.CollectionUtils
 import org.springframework.stereotype.Service
 
 import com.thekuzea.booking.model.dto.TripResponseDto
+import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.entity.Trip
 import com.thekuzea.booking.model.enums.TripType
+import com.thekuzea.booking.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.model.exception.TripNotFoundException
 import com.thekuzea.booking.model.mapper.TripMapper
 import com.thekuzea.booking.repository.TripRepository
@@ -27,7 +29,7 @@ class TripServiceImpl implements TripService {
   }
 
   @Override
-  Map<TripType, List<?>> getSpecifiedTrip(final Trip trip) {
+  Map<TripType, List<?>> getSpecifiedTrip(final TripDto trip) {
     final Map<TripType, List<?>> specifiedTrips = new EnumMap<>(TripType)
     final List<Trip> tripsTo = tripRepository.searchSpecifiedTrip(trip.getPlaceOfDeparture(),
         trip.getPlaceOfArrival(), trip.getDepartureDate(), trip.getTripClass())
@@ -61,13 +63,11 @@ class TripServiceImpl implements TripService {
   }
 
   @Override
-  TripResponseDto save(final Trip trip) {
-    final List<Trip> tempTripList = tripRepository.findAll()
-
-    for (def it in tempTripList) {
-      if (it == trip) {
-        return null
-      }
+  TripResponseDto save(final TripDto tripDto) {
+    final Trip trip = tripMapper.toTripEntity(tripDto)
+    if (tripRepository.existsByPlaceOfDepartureAndPlaceOfArrivalAndDepartureDateAndTripClass(
+        trip.getPlaceOfDeparture(), trip.getPlaceOfArrival(), trip.getDepartureDate(), trip.getTripClass())) {
+      throw new TripAlreadyExistsException()
     }
 
     final Trip savedTrip = tripRepository.save(trip)
@@ -75,7 +75,8 @@ class TripServiceImpl implements TripService {
   }
 
   @Override
-  TripResponseDto update(final String id, final Trip trip) {
+  TripResponseDto update(final String id, final TripDto tripDto) {
+    final Trip trip = tripMapper.toTripEntity(tripDto)
     Trip currentTrip
 
     try {

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 import com.thekuzea.booking.model.dto.TripResponseDto
-import com.thekuzea.booking.model.entity.Trip
+import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.enums.TripType
 import com.thekuzea.booking.service.TripService
 
@@ -29,20 +29,19 @@ class TripController {
   }
 
   @PostMapping("/specified")
-  ResponseEntity<Map<TripType, List<?>>> getSpecifiedTrip(@RequestBody final Trip trip) {
+  ResponseEntity<Map<TripType, List<?>>> getSpecifiedTrip(@RequestBody final TripDto trip) {
     final Map<TripType, List<?>> specifiedTrips = tripService.getSpecifiedTrip(trip)
     return new ResponseEntity<Map<TripType, List<?>>>(specifiedTrips, HttpStatus.OK)
   }
 
   @PostMapping
-  ResponseEntity<?> addTrip(@RequestBody final Trip trip) {
-    if (tripService.save(trip) != null) {
-      return new ResponseEntity<>(HttpStatus.CREATED)
-    }
+  ResponseEntity<TripResponseDto> addTrip(@RequestBody final TripDto trip) {
+    final TripResponseDto savedTrip = tripService.save(trip)
+    return ResponseEntity.status(HttpStatus.CREATED).body(savedTrip)
   }
 
   @PutMapping("/{id}")
-  ResponseEntity<?> updateTrip(@PathVariable("id") final String id, @RequestBody final Trip trip) {
+  ResponseEntity<?> updateTrip(@PathVariable("id") final String id, @RequestBody final TripDto trip) {
     final TripResponseDto currentTrip = tripService.update(id, trip)
 
     if (currentTrip == null) {

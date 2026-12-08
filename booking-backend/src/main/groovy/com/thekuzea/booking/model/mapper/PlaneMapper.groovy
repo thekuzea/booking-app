@@ -20,6 +20,12 @@ class PlaneMapper {
     return entity
   }
 
+  Plane toPlaneEntity(PlaneResponseDto dto) {
+    Plane entity = new Plane()
+    mapper.map(dto, entity)
+    return entity
+  }
+
   PlaneResponseDto toPlaneResponseDto(Plane entity) {
     PlaneResponseDto dto = new PlaneResponseDto()
     mapper.map(entity, dto)
