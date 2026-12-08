@@ -43,6 +43,7 @@ dependencies {
 
   implementation('org.apache.groovy:groovy')
   implementation("org.modelmapper:modelmapper:3.2.8")
+  implementation("org.apache.commons:commons-collections4:4.6.0")
 
   testImplementation('org.springframework.boot:spring-boot-starter-test')
 }

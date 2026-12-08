@@ -10,6 +10,8 @@ import com.thekuzea.booking.model.dto.ErrorDto
 import com.thekuzea.booking.model.exception.PasswordMismatchException
 import com.thekuzea.booking.model.exception.PlaneAlreadyExistsException
 import com.thekuzea.booking.model.exception.ProfileAlreadyExistsException
+import com.thekuzea.booking.model.exception.TripAlreadyExistsException
+import com.thekuzea.booking.model.exception.TripNotFoundException
 
 @ControllerAdvice
 class BookingAppExceptionHandler {
@@ -38,5 +40,17 @@ class BookingAppExceptionHandler {
   ResponseEntity<ErrorDto> handleAuthenticationException(final AuthenticationException e) {
     final ErrorDto errorDto = new ErrorDto(SOURCE, "AUTHENTICATION_FAILURE", e.getMessage(), false)
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorDto)
+  }
+
+  @ExceptionHandler(TripNotFoundException)
+  ResponseEntity<ErrorDto> handleTripNotFoundException(final TripNotFoundException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "TRIP_NOT_FOUND", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorDto)
+  }
+
+  @ExceptionHandler(TripAlreadyExistsException)
+  ResponseEntity<ErrorDto> handleTripAlreadyExistsException(final TripAlreadyExistsException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "TRIP_ALREADY_EXISTS", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto)
   }
 }

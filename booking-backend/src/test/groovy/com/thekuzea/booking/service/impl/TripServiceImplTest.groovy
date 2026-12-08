@@ -1,0 +1,99 @@
+package com.thekuzea.booking.service.impl
+
+import groovy.transform.CompileStatic
+import org.junit.jupiter.api.Test
+
+import com.thekuzea.booking.model.entity.Trip
+import com.thekuzea.booking.model.dto.TripResponseDto
+import com.thekuzea.booking.model.enums.TripClass
+import com.thekuzea.booking.model.enums.TripType
+import com.thekuzea.booking.model.exception.TripNotFoundException
+import com.thekuzea.booking.model.mapper.PlaneMapper
+import com.thekuzea.booking.model.mapper.ProfileMapper
+import com.thekuzea.booking.model.mapper.TripMapper
+import com.thekuzea.booking.repository.TripRepository
+
+import java.time.LocalDate
+
+import static org.junit.jupiter.api.Assertions.assertEquals
+import static org.junit.jupiter.api.Assertions.assertThrows
+import static org.mockito.Mockito.mock
+import static org.mockito.Mockito.when
+
+@CompileStatic
+class TripServiceImplTest {
+
+  private static final LocalDate DEPARTURE_DATE = LocalDate.of(2026, 1, 10)
+  private static final LocalDate RETURN_DATE = LocalDate.of(2026, 1, 17)
+
+  @Test
+  void getSpecifiedTripReturnsOnewayTripsByType() {
+    final TripRepository tripRepository = mock(TripRepository)
+    final Trip outboundTrip = new Trip(placeOfDeparture: "A", placeOfArrival: "B")
+    when(tripRepository.searchSpecifiedTrip("A", "B", DEPARTURE_DATE, TripClass.ECONOMY)).thenReturn([outboundTrip])
+    final TripServiceImpl tripService = new TripServiceImpl(tripRepository, createTripMapper())
+
+    final Map<TripType, List<?>> result = tripService.getSpecifiedTrip(
+        new Trip(placeOfDeparture: "A", placeOfArrival: "B", departureDate: DEPARTURE_DATE,
+            tripClass: TripClass.ECONOMY, isOneway: true)
+    )
+
+    assertEquals([TripType.ONEWAY], new ArrayList<>(result.keySet()))
+    final TripResponseDto response = (TripResponseDto) result.get(TripType.ONEWAY).get(0)
+    assertEquals("A", response.getPlaceOfDeparture())
+  }
+
+  @Test
+  void getSpecifiedTripReturnsBothDirectionsByType() {
+    final TripRepository tripRepository = mock(TripRepository)
+    final Trip outboundTrip = new Trip(placeOfDeparture: "A", placeOfArrival: "B")
+    final Trip inboundTrip = new Trip(placeOfDeparture: "B", placeOfArrival: "A")
+    when(tripRepository.searchSpecifiedTrip("A", "B", DEPARTURE_DATE, TripClass.ECONOMY)).thenReturn([outboundTrip])
+    when(tripRepository.searchSpecifiedTrip("B", "A", RETURN_DATE, TripClass.ECONOMY)).thenReturn([inboundTrip])
+    final TripServiceImpl tripService = new TripServiceImpl(tripRepository, createTripMapper())
+
+    final Map<TripType, List<?>> result = tripService.getSpecifiedTrip(
+        new Trip(placeOfDeparture: "A", placeOfArrival: "B", departureDate: DEPARTURE_DATE,
+            returningDate: RETURN_DATE, tripClass: TripClass.ECONOMY, isOneway: false)
+    )
+
+    assertEquals([TripType.BI_DIRECTIONAL], new ArrayList<>(result.keySet()))
+    final List<?> returnLegs = result.get(TripType.BI_DIRECTIONAL)
+    final List<?> outboundTrips = (List<?>) returnLegs.get(0)
+    final List<?> inboundTrips = (List<?>) returnLegs.get(1)
+    assertEquals("A", ((TripResponseDto) outboundTrips.get(0)).getPlaceOfDeparture())
+    assertEquals("B", ((TripResponseDto) inboundTrips.get(0)).getPlaceOfDeparture())
+  }
+
+  @Test
+  void getSpecifiedTripThrowsWhenOnewayTripsAreNotFound() {
+    final TripRepository tripRepository = mock(TripRepository)
+    when(tripRepository.searchSpecifiedTrip("A", "B", DEPARTURE_DATE, TripClass.ECONOMY)).thenReturn([])
+    final TripServiceImpl tripService = new TripServiceImpl(tripRepository, createTripMapper())
+
+    assertThrows(TripNotFoundException, {
+      tripService.getSpecifiedTrip(new Trip(placeOfDeparture: "A", placeOfArrival: "B",
+          departureDate: DEPARTURE_DATE, tripClass: TripClass.ECONOMY, isOneway: true))
+    })
+  }
+
+  @Test
+  void getSpecifiedTripThrowsWhenEitherReturnDirectionIsNotFound() {
+    final TripRepository tripRepository = mock(TripRepository)
+    when(tripRepository.searchSpecifiedTrip("A", "B", DEPARTURE_DATE, TripClass.ECONOMY)).thenReturn(
+        [new Trip(placeOfDeparture: "A", placeOfArrival: "B")]
+    )
+    when(tripRepository.searchSpecifiedTrip("B", "A", RETURN_DATE, TripClass.ECONOMY)).thenReturn([])
+    final TripServiceImpl tripService = new TripServiceImpl(tripRepository, createTripMapper())
+
+    assertThrows(TripNotFoundException, {
+      tripService.getSpecifiedTrip(new Trip(placeOfDeparture: "A", placeOfArrival: "B",
+          departureDate: DEPARTURE_DATE, returningDate: RETURN_DATE, tripClass: TripClass.ECONOMY,
+          isOneway: false))
+    })
+  }
+
+  private static TripMapper createTripMapper() {
+    return new TripMapper(new PlaneMapper(), new ProfileMapper())
+  }
+}

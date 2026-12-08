@@ -1,9 +1,14 @@
 package com.thekuzea.booking.service.impl
 
 import groovy.transform.TupleConstructor
+import org.apache.commons.collections4.CollectionUtils
 import org.springframework.stereotype.Service
 
+import com.thekuzea.booking.model.dto.TripResponseDto
 import com.thekuzea.booking.model.entity.Trip
+import com.thekuzea.booking.model.enums.TripType
+import com.thekuzea.booking.model.exception.TripNotFoundException
+import com.thekuzea.booking.model.mapper.TripMapper
 import com.thekuzea.booking.repository.TripRepository
 import com.thekuzea.booking.service.TripService
 
@@ -13,35 +18,50 @@ class TripServiceImpl implements TripService {
 
   private final TripRepository tripRepository
 
+  private final TripMapper tripMapper
+
   @Override
-  List<Trip> getAll() {
+  List<TripResponseDto> getAll() {
     return tripRepository.findAll()
+        .collect { Trip trip -> tripMapper.toTripResponseDto(trip) }
   }
 
   @Override
-  List<Trip> getSpecifiedOneway(final Trip trip) {
-    return tripRepository.searchSpecifiedTrip(trip.placeOfDeparture, trip.placeOfArrival, trip.departureDate,
-        trip.tripClass)
+  Map<TripType, List<?>> getSpecifiedTrip(final Trip trip) {
+    final Map<TripType, List<?>> specifiedTrips = new EnumMap<>(TripType)
+    final List<Trip> tripsTo = tripRepository.searchSpecifiedTrip(trip.getPlaceOfDeparture(),
+        trip.getPlaceOfArrival(), trip.getDepartureDate(), trip.getTripClass())
+
+    if (trip.getIsOneway()) {
+      if (CollectionUtils.isEmpty(tripsTo)) {
+        throw new TripNotFoundException()
+      }
+
+      specifiedTrips.put(TripType.ONEWAY, toTripResponseDtos(tripsTo))
+      return specifiedTrips
+    }
+
+    final List<Trip> tripsFrom = tripRepository.searchSpecifiedTrip(trip.getPlaceOfArrival(),
+        trip.getPlaceOfDeparture(), trip.getReturningDate(), trip.getTripClass())
+
+    if (CollectionUtils.isEmpty(tripsTo) || CollectionUtils.isEmpty(tripsFrom)) {
+      throw new TripNotFoundException()
+    }
+
+    final List<List<TripResponseDto>> tripsByLeg = [
+        toTripResponseDtos(tripsTo),
+        toTripResponseDtos(tripsFrom)
+    ]
+    specifiedTrips.put(TripType.BI_DIRECTIONAL, tripsByLeg)
+    return specifiedTrips
+  }
+
+  private List<TripResponseDto> toTripResponseDtos(final List<Trip> trips) {
+    return trips.collect { Trip trip -> tripMapper.toTripResponseDto(trip) }
   }
 
   @Override
-  List<List<Trip>> getSpecifiedWithReturn(final Trip trip) {
-    final List<List<Trip>> doubleList = new ArrayList<>()
-
-    final List<Trip> listTo = tripRepository.searchSpecifiedTrip(trip.placeOfDeparture, trip.placeOfArrival,
-        trip.departureDate, trip.tripClass)
-
-    final List<Trip> listFrom = tripRepository.searchSpecifiedTrip(trip.placeOfArrival, trip.placeOfDeparture,
-        trip.returningDate, trip.tripClass)
-
-    doubleList.add(listTo)
-    doubleList.add(listFrom)
-
-    return doubleList
-  }
-
-  @Override
-  Trip save(final Trip trip) {
+  TripResponseDto save(final Trip trip) {
     final List<Trip> tempTripList = tripRepository.findAll()
 
     for (def it in tempTripList) {
@@ -50,12 +70,12 @@ class TripServiceImpl implements TripService {
       }
     }
 
-    tripRepository.save(trip)
-    return trip
+    final Trip savedTrip = tripRepository.save(trip)
+    return tripMapper.toTripResponseDto(savedTrip)
   }
 
   @Override
-  Trip update(final String id, final Trip trip) {
+  TripResponseDto update(final String id, final Trip trip) {
     Trip currentTrip
 
     try {
@@ -84,8 +104,8 @@ class TripServiceImpl implements TripService {
         currentTrip.passengers = trip.passengers
       }
 
-      tripRepository.save(currentTrip)
-      return currentTrip
+      final Trip savedTrip = tripRepository.save(currentTrip)
+      return tripMapper.toTripResponseDto(savedTrip)
     }
 
     return null

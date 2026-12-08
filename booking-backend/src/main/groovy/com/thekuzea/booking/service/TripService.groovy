@@ -1,16 +1,16 @@
 package com.thekuzea.booking.service
 
+import com.thekuzea.booking.model.dto.TripResponseDto
 import com.thekuzea.booking.model.entity.Trip
+import com.thekuzea.booking.model.enums.TripType
 
 interface TripService {
 
-  List<Trip> getAll()
+  List<TripResponseDto> getAll()
 
-  List<Trip> getSpecifiedOneway(Trip trip)
+  Map<TripType, List<?>> getSpecifiedTrip(Trip trip)
 
-  List<List<Trip>> getSpecifiedWithReturn(Trip trip)
+  TripResponseDto save(Trip trip)
 
-  Trip save(Trip trip)
-
-  Trip update(String id, Trip trip)
+  TripResponseDto update(String id, Trip trip)
 }
