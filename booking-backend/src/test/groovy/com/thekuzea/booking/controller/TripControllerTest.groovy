@@ -20,7 +20,7 @@ class TripControllerTest {
     final TripService tripService = mock(TripService)
     final TripDto trip = new TripDto(isOneway: true)
     final TripResponseDto tripResponse = new TripResponseDto(placeOfDeparture: "A")
-    final Map<TripType, List<?>> specifiedTrips = [(TripType.ONEWAY): [tripResponse]]
+    final Map<TripType, List<TripResponseDto>> specifiedTrips = [(TripType.ONEWAY): [tripResponse]]
     when(tripService.getSpecifiedTrip(trip)).thenReturn(specifiedTrips)
     final TripController tripController = new TripController(tripService)
 

@@ -38,7 +38,7 @@ class TripServiceImplTest {
     when(tripRepository.searchSpecifiedTrip("A", "B", DEPARTURE_DATE, TripClass.ECONOMY)).thenReturn([outboundTrip])
     final TripServiceImpl tripService = new TripServiceImpl(tripRepository, createTripMapper())
 
-    final Map<TripType, List<?>> result = tripService.getSpecifiedTrip(
+    final Map<TripType, List<TripResponseDto>> result = tripService.getSpecifiedTrip(
         new TripDto(placeOfDeparture: "A", placeOfArrival: "B", departureDate: DEPARTURE_DATE,
             tripClass: TripClass.ECONOMY, isOneway: true)
     )
@@ -57,17 +57,17 @@ class TripServiceImplTest {
     when(tripRepository.searchSpecifiedTrip("B", "A", RETURN_DATE, TripClass.ECONOMY)).thenReturn([inboundTrip])
     final TripServiceImpl tripService = new TripServiceImpl(tripRepository, createTripMapper())
 
-    final Map<TripType, List<?>> result = tripService.getSpecifiedTrip(
+    final Map<TripType, List<TripResponseDto>> result = tripService.getSpecifiedTrip(
         new TripDto(placeOfDeparture: "A", placeOfArrival: "B", departureDate: DEPARTURE_DATE,
             returningDate: RETURN_DATE, tripClass: TripClass.ECONOMY, isOneway: false)
     )
 
     assertEquals([TripType.BI_DIRECTIONAL], new ArrayList<>(result.keySet()))
-    final List<?> returnLegs = result.get(TripType.BI_DIRECTIONAL)
-    final List<?> outboundTrips = (List<?>) returnLegs.get(0)
-    final List<?> inboundTrips = (List<?>) returnLegs.get(1)
-    assertEquals("A", ((TripResponseDto) outboundTrips.get(0)).getPlaceOfDeparture())
-    assertEquals("B", ((TripResponseDto) inboundTrips.get(0)).getPlaceOfDeparture())
+    final List<TripResponseDto> returnLegs = result.get(TripType.BI_DIRECTIONAL)
+    final TripResponseDto resultOutboundTrip = returnLegs.get(0)
+    final TripResponseDto resultInboundTrip = returnLegs.get(1)
+    assertEquals("A", resultOutboundTrip.getPlaceOfDeparture())
+    assertEquals("B", resultInboundTrip.getPlaceOfDeparture())
   }
 
   @Test

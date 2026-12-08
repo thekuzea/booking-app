@@ -8,7 +8,7 @@ interface TripService {
 
   List<TripResponseDto> getAll()
 
-  Map<TripType, List<?>> getSpecifiedTrip(TripDto trip)
+  Map<TripType, List<TripResponseDto>> getSpecifiedTrip(TripDto trip)
 
   TripResponseDto save(TripDto trip)
 

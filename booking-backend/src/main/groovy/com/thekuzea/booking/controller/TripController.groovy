@@ -29,9 +29,9 @@ class TripController {
   }
 
   @PostMapping("/specified")
-  ResponseEntity<Map<TripType, List<?>>> getSpecifiedTrip(@RequestBody final TripDto trip) {
-    final Map<TripType, List<?>> specifiedTrips = tripService.getSpecifiedTrip(trip)
-    return new ResponseEntity<Map<TripType, List<?>>>(specifiedTrips, HttpStatus.OK)
+  ResponseEntity<Map<TripType, List<TripResponseDto>>> getSpecifiedTrip(@RequestBody final TripDto trip) {
+    final Map<TripType, List<TripResponseDto>> specifiedTrips = tripService.getSpecifiedTrip(trip)
+    return new ResponseEntity<Map<TripType, List<TripResponseDto>>>(specifiedTrips, HttpStatus.OK)
   }
 
   @PostMapping

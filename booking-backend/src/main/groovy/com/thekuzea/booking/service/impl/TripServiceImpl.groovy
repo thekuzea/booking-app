@@ -24,13 +24,12 @@ class TripServiceImpl implements TripService {
 
   @Override
   List<TripResponseDto> getAll() {
-    return tripRepository.findAll()
-        .collect { Trip trip -> tripMapper.toTripResponseDto(trip) }
+    return toTripResponseDtoList(tripRepository.findAll())
   }
 
   @Override
-  Map<TripType, List<?>> getSpecifiedTrip(final TripDto trip) {
-    final Map<TripType, List<?>> specifiedTrips = new EnumMap<>(TripType)
+  Map<TripType, List<TripResponseDto>> getSpecifiedTrip(final TripDto trip) {
+    final Map<TripType, List<TripResponseDto>> specifiedTrips = new EnumMap<>(TripType)
     final List<Trip> tripsTo = tripRepository.searchSpecifiedTrip(trip.getPlaceOfDeparture(),
         trip.getPlaceOfArrival(), trip.getDepartureDate(), trip.getTripClass())
 
@@ -39,7 +38,7 @@ class TripServiceImpl implements TripService {
         throw new TripNotFoundException()
       }
 
-      specifiedTrips.put(TripType.ONEWAY, toTripResponseDtos(tripsTo))
+      specifiedTrips.put(TripType.ONEWAY, toTripResponseDtoList(tripsTo))
       return specifiedTrips
     }
 
@@ -50,16 +49,8 @@ class TripServiceImpl implements TripService {
       throw new TripNotFoundException()
     }
 
-    final List<List<TripResponseDto>> tripsByLeg = [
-        toTripResponseDtos(tripsTo),
-        toTripResponseDtos(tripsFrom)
-    ]
-    specifiedTrips.put(TripType.BI_DIRECTIONAL, tripsByLeg)
+    specifiedTrips.put(TripType.BI_DIRECTIONAL, toTripResponseDtoList(tripsTo) + toTripResponseDtoList(tripsFrom))
     return specifiedTrips
-  }
-
-  private List<TripResponseDto> toTripResponseDtos(final List<Trip> trips) {
-    return trips.collect { Trip trip -> tripMapper.toTripResponseDto(trip) }
   }
 
   @Override
@@ -110,5 +101,9 @@ class TripServiceImpl implements TripService {
     }
 
     return null
+  }
+
+  private List<TripResponseDto> toTripResponseDtoList(final List<Trip> trips) {
+    return trips.collect { Trip trip -> tripMapper.toTripResponseDto(trip) }
   }
 }
