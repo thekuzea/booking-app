@@ -55,7 +55,6 @@ class TripMapperTest {
 
     assertEquals("A", trip.getPlaceOfDeparture())
     assertEquals("B", trip.getPlaceOfArrival())
-    assertEquals(true, trip.getIsOneway())
     assertEquals("plane-1", trip.getPlane().getId())
     assertEquals("traveler", trip.getPassengers().get(1).getUsername())
     assertEquals("Taylor", trip.getPassengers().get(1).getFirstName())

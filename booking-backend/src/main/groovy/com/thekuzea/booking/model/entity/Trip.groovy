@@ -18,22 +18,12 @@ class Trip {
   @Id
   String id
 
-  @NotNull
   String placeOfDeparture
 
-  @NotNull
   String placeOfArrival
 
-  @NotNull
   LocalDate departureDate
 
-  @Transient
-  Boolean isOneway
-
-  @Transient
-  LocalDate returningDate
-
-  @NotNull
   TripClass tripClass
 
   @DBRef

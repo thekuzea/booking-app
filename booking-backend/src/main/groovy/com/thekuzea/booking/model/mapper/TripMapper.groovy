@@ -27,8 +27,6 @@ class TripMapper {
     entity.setPlaceOfDeparture(dto.getPlaceOfDeparture())
     entity.setPlaceOfArrival(dto.getPlaceOfArrival())
     entity.setDepartureDate(dto.getDepartureDate())
-    entity.setIsOneway(dto.getIsOneway())
-    entity.setReturningDate(dto.getReturningDate())
     entity.setTripClass(dto.getTripClass())
 
     if (dto.getPlane() != null) {

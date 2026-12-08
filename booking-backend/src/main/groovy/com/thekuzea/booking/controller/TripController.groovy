@@ -3,6 +3,7 @@ package com.thekuzea.booking.controller
 import groovy.transform.TupleConstructor
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.validation.annotation.Validated
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -29,19 +30,19 @@ class TripController {
   }
 
   @PostMapping("/specified")
-  ResponseEntity<Map<TripType, List<TripResponseDto>>> getSpecifiedTrip(@RequestBody final TripDto trip) {
+  ResponseEntity<Map<TripType, List<TripResponseDto>>> getSpecifiedTrip(@RequestBody @Validated final TripDto trip) {
     final Map<TripType, List<TripResponseDto>> specifiedTrips = tripService.getSpecifiedTrip(trip)
     return new ResponseEntity<Map<TripType, List<TripResponseDto>>>(specifiedTrips, HttpStatus.OK)
   }
 
   @PostMapping
-  ResponseEntity<TripResponseDto> addTrip(@RequestBody final TripDto trip) {
+  ResponseEntity<TripResponseDto> addTrip(@RequestBody @Validated final TripDto trip) {
     final TripResponseDto savedTrip = tripService.save(trip)
     return ResponseEntity.status(HttpStatus.CREATED).body(savedTrip)
   }
 
   @PutMapping("/{id}")
-  ResponseEntity<TripResponseDto> updateTrip(@PathVariable("id") final String id, @RequestBody final TripDto trip) {
+  ResponseEntity<TripResponseDto> updateTrip(@PathVariable("id") final String id, @RequestBody @Validated final TripDto trip) {
     final TripResponseDto updatedTrip = tripService.update(id, trip)
     return ResponseEntity.status(HttpStatus.ACCEPTED).body(updatedTrip)
   }
