@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 
 import com.thekuzea.booking.model.dto.ErrorDto
 import com.thekuzea.booking.model.exception.PasswordMismatchException
+import com.thekuzea.booking.model.exception.PlaneAlreadyExistsException
 import com.thekuzea.booking.model.exception.ProfileAlreadyExistsException
 
 @ControllerAdvice
@@ -18,6 +19,12 @@ class BookingAppExceptionHandler {
   @ExceptionHandler(ProfileAlreadyExistsException)
   ResponseEntity<ErrorDto> handleProfileAlreadyExistsException(final ProfileAlreadyExistsException e) {
     final ErrorDto errorDto = new ErrorDto(SOURCE, "PROFILE_ALREADY_EXISTS", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto)
+  }
+
+  @ExceptionHandler(PlaneAlreadyExistsException)
+  ResponseEntity<ErrorDto> handlePlaneAlreadyExistsException(final PlaneAlreadyExistsException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "PLANE_ALREADY_EXISTS", e.getMessage(), false)
     return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto)
   }
 

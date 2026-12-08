@@ -1,10 +1,11 @@
 package com.thekuzea.booking.service
 
-import com.thekuzea.booking.model.entity.Plane
+import com.thekuzea.booking.model.dto.PlaneDto
+import com.thekuzea.booking.model.dto.PlaneResponseDto
 
 interface PlaneService {
 
-  List<Plane> getAll()
+  List<PlaneResponseDto> getAll()
 
-  Plane save(Plane plane)
+  PlaneResponseDto save(PlaneDto planeDto)
 }

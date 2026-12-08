@@ -9,7 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
-import com.thekuzea.booking.model.entity.Plane
+import com.thekuzea.booking.model.dto.PlaneDto
+import com.thekuzea.booking.model.dto.PlaneResponseDto
 import com.thekuzea.booking.service.PlaneService
 
 @RestController
@@ -20,16 +21,13 @@ class PlaneController {
   private final PlaneService planeService
 
   @GetMapping
-  List<Plane> getAll() {
+  List<PlaneResponseDto> getAll() {
     return planeService.getAll()
   }
 
   @PostMapping
-  ResponseEntity<?> addPlane(@RequestBody final Plane plane) {
-    if (planeService.save(plane) != null) {
-      return new ResponseEntity<>(HttpStatus.CREATED)
-    }
-
-    return new ResponseEntity<>(new String("Unable to save plane. It already exists."), HttpStatus.CONFLICT)
+  ResponseEntity<PlaneResponseDto> addPlane(@RequestBody final PlaneDto planeDto) {
+    final PlaneResponseDto savedPlane = planeService.save(planeDto)
+    return ResponseEntity.status(HttpStatus.CREATED).body(savedPlane)
   }
 }
