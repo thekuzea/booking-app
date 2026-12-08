@@ -43,4 +43,18 @@ class TripControllerTest {
     assertEquals(HttpStatus.CREATED, response.getStatusCode())
     assertSame(savedTrip, response.getBody())
   }
+
+  @Test
+  void updateTripReturnsAcceptedResponseWithUpdatedTrip() {
+    final TripService tripService = mock(TripService)
+    final TripDto trip = new TripDto(placeOfArrival: "C")
+    final TripResponseDto updatedTrip = new TripResponseDto(id: "trip-1", placeOfArrival: "C")
+    when(tripService.update("trip-1", trip)).thenReturn(updatedTrip)
+    final TripController tripController = new TripController(tripService)
+
+    final def response = tripController.updateTrip("trip-1", trip)
+
+    assertEquals(HttpStatus.ACCEPTED, response.getStatusCode())
+    assertSame(updatedTrip, response.getBody())
+  }
 }

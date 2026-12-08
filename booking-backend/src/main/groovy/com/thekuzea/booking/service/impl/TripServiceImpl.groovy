@@ -68,39 +68,29 @@ class TripServiceImpl implements TripService {
   @Override
   TripResponseDto update(final String id, final TripDto tripDto) {
     final Trip trip = tripMapper.toTripEntity(tripDto)
-    Trip currentTrip
+    final Trip currentTrip = tripRepository.findById(id).orElseThrow { new TripNotFoundException(id) }
 
-    try {
-      currentTrip = tripRepository.findById(id).get()
-    } catch (NoSuchElementException ignored) {
-      return null
+    if (trip.getPlane() != null) {
+      currentTrip.setPlane(trip.getPlane())
+    }
+    if (trip.getDepartureDate() != null) {
+      currentTrip.setDepartureDate(trip.getDepartureDate())
+    }
+    if (trip.getPlaceOfDeparture() != null) {
+      currentTrip.setPlaceOfDeparture(trip.getPlaceOfDeparture())
+    }
+    if (trip.getPlaceOfArrival() != null) {
+      currentTrip.setPlaceOfArrival(trip.getPlaceOfArrival())
+    }
+    if (trip.getTripClass() != null) {
+      currentTrip.setTripClass(trip.getTripClass())
+    }
+    if (trip.getPassengers() != null) {
+      currentTrip.setPassengers(trip.getPassengers())
     }
 
-    if (currentTrip != null) {
-      if (trip.plane != null) {
-        currentTrip.plane = trip.plane
-      }
-      if (trip.departureDate != null) {
-        currentTrip.departureDate = trip.departureDate
-      }
-      if (trip.placeOfDeparture != null) {
-        currentTrip.placeOfDeparture = trip.placeOfDeparture
-      }
-      if (trip.placeOfArrival != null) {
-        currentTrip.placeOfArrival = trip.placeOfArrival
-      }
-      if (trip.tripClass != null) {
-        currentTrip.tripClass = trip.tripClass
-      }
-      if (trip.passengers != null) {
-        currentTrip.passengers = trip.passengers
-      }
-
-      final Trip savedTrip = tripRepository.save(currentTrip)
-      return tripMapper.toTripResponseDto(savedTrip)
-    }
-
-    return null
+    final Trip savedTrip = tripRepository.save(currentTrip)
+    return tripMapper.toTripResponseDto(savedTrip)
   }
 
   private List<TripResponseDto> toTripResponseDtoList(final List<Trip> trips) {

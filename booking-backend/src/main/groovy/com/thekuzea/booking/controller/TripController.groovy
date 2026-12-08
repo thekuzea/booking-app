@@ -41,14 +41,8 @@ class TripController {
   }
 
   @PutMapping("/{id}")
-  ResponseEntity<?> updateTrip(@PathVariable("id") final String id, @RequestBody final TripDto trip) {
-    final TripResponseDto currentTrip = tripService.update(id, trip)
-
-    if (currentTrip == null) {
-      return new ResponseEntity(new String("Unable to update trip with id: " + id + ". It's not found."),
-          HttpStatus.NOT_FOUND)
-    }
-
-    return new ResponseEntity<TripResponseDto>(currentTrip, HttpStatus.OK)
+  ResponseEntity<TripResponseDto> updateTrip(@PathVariable("id") final String id, @RequestBody final TripDto trip) {
+    final TripResponseDto updatedTrip = tripService.update(id, trip)
+    return ResponseEntity.status(HttpStatus.ACCEPTED).body(updatedTrip)
   }
 }

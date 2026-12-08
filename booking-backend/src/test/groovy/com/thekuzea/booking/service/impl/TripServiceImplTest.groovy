@@ -16,6 +16,7 @@ import com.thekuzea.booking.model.mapper.TripMapper
 import com.thekuzea.booking.repository.TripRepository
 
 import java.time.LocalDate
+import java.util.Optional
 
 import static org.junit.jupiter.api.Assertions.assertEquals
 import static org.junit.jupiter.api.Assertions.assertThrows
@@ -126,6 +127,38 @@ class TripServiceImplTest {
     assertThrows(TripAlreadyExistsException, {
       tripService.save(new TripDto(placeOfDeparture: "A", placeOfArrival: "B",
           departureDate: DEPARTURE_DATE, tripClass: TripClass.ECONOMY))
+    })
+    verify(tripRepository, never()).save(any(Trip))
+  }
+
+  @Test
+  void updateAppliesProvidedFieldsAndReturnsUpdatedTrip() {
+    final TripRepository tripRepository = mock(TripRepository)
+    final Trip currentTrip = new Trip(id: "trip-1", placeOfDeparture: "A", placeOfArrival: "B",
+        departureDate: DEPARTURE_DATE, tripClass: TripClass.ECONOMY)
+    when(tripRepository.findById("trip-1")).thenReturn(Optional.of(currentTrip))
+    when(tripRepository.save(any(Trip))).thenReturn(currentTrip)
+    final TripServiceImpl tripService = new TripServiceImpl(tripRepository, createTripMapper())
+
+    final TripResponseDto result = tripService.update("trip-1", new TripDto(
+        placeOfArrival: "C", departureDate: RETURN_DATE))
+
+    assertEquals("C", currentTrip.getPlaceOfArrival())
+    assertEquals(RETURN_DATE, currentTrip.getDepartureDate())
+    assertEquals("A", currentTrip.getPlaceOfDeparture())
+    assertEquals(TripClass.ECONOMY, currentTrip.getTripClass())
+    assertEquals("C", result.getPlaceOfArrival())
+    verify(tripRepository).save(currentTrip)
+  }
+
+  @Test
+  void updateThrowsWhenTripIsNotFound() {
+    final TripRepository tripRepository = mock(TripRepository)
+    when(tripRepository.findById("missing-trip")).thenReturn(Optional.empty())
+    final TripServiceImpl tripService = new TripServiceImpl(tripRepository, createTripMapper())
+
+    assertThrows(TripNotFoundException, {
+      tripService.update("missing-trip", new TripDto(placeOfArrival: "C"))
     })
     verify(tripRepository, never()).save(any(Trip))
   }
