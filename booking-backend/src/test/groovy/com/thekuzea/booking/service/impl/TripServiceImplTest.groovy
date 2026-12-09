@@ -6,12 +6,15 @@ import org.junit.jupiter.api.Test
 
 import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.dto.TripResponseDto
+import com.thekuzea.booking.model.dto.TripBookProfileDto
 import com.thekuzea.booking.model.entity.PassengerSeat
 import com.thekuzea.booking.model.entity.Plane
 import com.thekuzea.booking.model.entity.Trip
 import com.thekuzea.booking.model.enums.TripClass
 import com.thekuzea.booking.model.enums.TripType
 import com.thekuzea.booking.model.exception.TripAlreadyExistsException
+import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
+import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
 import com.thekuzea.booking.model.exception.TripNotFoundException
 import com.thekuzea.booking.model.mapper.TripMapper
 import com.thekuzea.booking.model.mapper.PassengerSeatMapper
@@ -42,6 +45,50 @@ class TripServiceImplTest {
     return new TripDto(countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_TIMESTAMP, countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: ARRIVAL_TIMESTAMP, tripClass: TripClass.ECONOMY, isOneway: oneway, planeId: "plane-1")
+  }
+
+  @Test
+  void bookForProfileAssignsProfileToAvailableSeatAndSavesTrip() {
+    final TripRepository tripRepository = mock(TripRepository)
+    final PassengerSeat seat = new PassengerSeat(column: 'B' as char, row: 2, isAvailable: true)
+    final Trip trip = new Trip(id: "trip-1", passengerSeats: [seat] as Set)
+    when(tripRepository.findById("trip-1")).thenReturn(Optional.of(trip))
+    final TripServiceImpl tripService = createTripService(tripRepository)
+
+    tripService.bookForProfile(new TripBookProfileDto(
+        tripId: "trip-1", profileId: "profile-1", column: "B", row: 2))
+
+    assertEquals("profile-1", seat.getAssignedProfileUsername())
+    assertEquals(false, seat.isAvailable)
+    verify(tripRepository).save(trip)
+  }
+
+  @Test
+  void bookForProfileThrowsWhenSeatDoesNotExist() {
+    final TripRepository tripRepository = mock(TripRepository)
+    when(tripRepository.findById("trip-1")).thenReturn(Optional.of(new Trip(passengerSeats: [] as Set)))
+    final TripServiceImpl tripService = createTripService(tripRepository)
+
+    assertThrows(PassengerSeatNotFoundException, {
+      tripService.bookForProfile(new TripBookProfileDto(
+          tripId: "trip-1", profileId: "profile-1", column: "B", row: 2))
+    })
+    verify(tripRepository, never()).save(any(Trip))
+  }
+
+  @Test
+  void bookForProfileThrowsWhenSeatIsAlreadyBooked() {
+    final TripRepository tripRepository = mock(TripRepository)
+    final PassengerSeat seat = new PassengerSeat(
+        column: 'B' as char, row: 2, isAvailable: false, assignedProfileUsername: "profile-existing")
+    when(tripRepository.findById("trip-1")).thenReturn(Optional.of(new Trip(passengerSeats: [seat] as Set)))
+    final TripServiceImpl tripService = createTripService(tripRepository)
+
+    assertThrows(PassengerSeatAlreadyBookedException, {
+      tripService.bookForProfile(new TripBookProfileDto(
+          tripId: "trip-1", profileId: "profile-1", column: "B", row: 2))
+    })
+    verify(tripRepository, never()).save(any(Trip))
   }
 
   @Test

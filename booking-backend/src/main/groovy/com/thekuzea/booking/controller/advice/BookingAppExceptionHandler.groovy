@@ -3,10 +3,14 @@ package com.thekuzea.booking.controller.advice
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.AuthenticationException
+import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ControllerAdvice
 import org.springframework.web.bind.annotation.ExceptionHandler
 
 import com.thekuzea.booking.model.dto.ErrorDto
+import com.thekuzea.booking.model.dto.ErrorsDto
+import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
+import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
 import com.thekuzea.booking.model.exception.PasswordMismatchException
 import com.thekuzea.booking.model.exception.PlaneAlreadyExistsException
 import com.thekuzea.booking.model.exception.PlaneNotAssignedToTripException
@@ -19,6 +23,17 @@ import com.thekuzea.booking.model.exception.TripNotFoundException
 class BookingAppExceptionHandler {
 
   private static final String SOURCE = "BookingApplication"
+
+  @ExceptionHandler(MethodArgumentNotValidException)
+  ResponseEntity<ErrorsDto> handleMethodArgumentNotValidException(final MethodArgumentNotValidException e) {
+    final List<ErrorDto> errors = e.getBindingResult()
+        .getFieldErrors()
+        .stream()
+        .map(fieldError -> new ErrorDto(SOURCE, fieldError.getField(), fieldError.getDefaultMessage(), false))
+        .toList()
+
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorsDto(errors))
+  }
 
   @ExceptionHandler(Exception)
   ResponseEntity<ErrorDto> handleException(final Exception e) {
@@ -54,6 +69,18 @@ class BookingAppExceptionHandler {
   ResponseEntity<ErrorDto> handleTripNotFoundException(final TripNotFoundException e) {
     final ErrorDto errorDto = new ErrorDto(SOURCE, "TRIP_NOT_FOUND", e.getMessage(), false)
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorDto)
+  }
+
+  @ExceptionHandler(PassengerSeatNotFoundException)
+  ResponseEntity<ErrorDto> handlePassengerSeatNotFoundException(final PassengerSeatNotFoundException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "PASSENGER_SEAT_NOT_FOUND", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorDto)
+  }
+
+  @ExceptionHandler(PassengerSeatAlreadyBookedException)
+  ResponseEntity<ErrorDto> handlePassengerSeatAlreadyBookedException(final PassengerSeatAlreadyBookedException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "PASSENGER_SEAT_ALREADY_BOOKED", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto)
   }
 
   @ExceptionHandler(TripAlreadyExistsException)

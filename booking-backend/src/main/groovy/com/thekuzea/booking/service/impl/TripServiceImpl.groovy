@@ -7,10 +7,14 @@ import org.springframework.stereotype.Service
 
 import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.dto.TripResponseDto
+import com.thekuzea.booking.model.dto.TripBookProfileDto
+import com.thekuzea.booking.model.entity.PassengerSeat
 import com.thekuzea.booking.model.entity.Plane
 import com.thekuzea.booking.model.entity.Trip
 import com.thekuzea.booking.model.enums.TripType
 import com.thekuzea.booking.model.exception.PlaneNotFoundException
+import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
+import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
 import com.thekuzea.booking.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.model.exception.TripNotFoundException
 import com.thekuzea.booking.model.mapper.TripMapper
@@ -120,6 +124,34 @@ class TripServiceImpl implements TripService {
 
     final Trip savedTrip = tripRepository.save(currentTrip)
     return tripMapper.toTripResponseDto(savedTrip)
+  }
+
+  @Override
+  void bookForProfile(final TripBookProfileDto booking) {
+    final Trip trip = tripRepository.findById(booking.getTripId())
+        .orElseThrow(() -> new TripNotFoundException(booking.getTripId()))
+
+    final char column = booking.getColumn().charAt(0)
+    PassengerSeat selectedSeat = null
+
+    if (trip.getPassengerSeats() != null) {
+      for (final PassengerSeat seat : trip.getPassengerSeats()) {
+        if (seat.getColumn() == column && seat.getRow() == booking.getRow()) {
+          selectedSeat = seat
+          break
+        }
+      }
+    }
+    if (selectedSeat == null) {
+      throw new PassengerSeatNotFoundException(booking.getColumn(), booking.getRow())
+    }
+    if (!selectedSeat.getIsAvailable()) {
+      throw new PassengerSeatAlreadyBookedException(booking.getColumn(), booking.getRow())
+    }
+
+    selectedSeat.setAssignedProfileUsername(booking.getProfileId())
+    selectedSeat.setIsAvailable(false)
+    tripRepository.save(trip)
   }
 
   private List<TripResponseDto> toTripResponseDtoList(final List<Trip> trips) {

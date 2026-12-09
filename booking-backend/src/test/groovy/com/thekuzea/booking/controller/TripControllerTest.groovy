@@ -5,15 +5,31 @@ import org.springframework.http.HttpStatus
 
 import com.thekuzea.booking.model.dto.TripResponseDto
 import com.thekuzea.booking.model.dto.TripDto
+import com.thekuzea.booking.model.dto.TripBookProfileDto
 import com.thekuzea.booking.model.enums.TripType
 import com.thekuzea.booking.service.TripService
 
 import static org.junit.jupiter.api.Assertions.assertEquals
 import static org.junit.jupiter.api.Assertions.assertSame
 import static org.mockito.Mockito.mock
+import static org.mockito.Mockito.verify
 import static org.mockito.Mockito.when
 
 class TripControllerTest {
+
+  @Test
+  void bookForProfileReturnsAcceptedWithoutBody() {
+    final TripService tripService = mock(TripService)
+    final TripBookProfileDto booking = new TripBookProfileDto(
+        tripId: "trip-1", profileId: "profile-1", column: "A", row: 1)
+    final TripController tripController = new TripController(tripService)
+
+    final def response = tripController.bookForProfile(booking)
+
+    assertEquals(HttpStatus.ACCEPTED, response.getStatusCode())
+    assertEquals(null, response.getBody())
+    verify(tripService).bookForProfile(booking)
+  }
 
   @Test
   void getSpecifiedTripReturnsServiceResult() {
