@@ -1,6 +1,7 @@
 package com.thekuzea.booking.controller
 
 import groovy.transform.TupleConstructor
+import org.springframework.data.domain.Page
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.validation.annotation.Validated
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 import com.thekuzea.booking.model.dto.TripResponseDto
@@ -26,14 +28,18 @@ class TripController {
   private final TripService tripService
 
   @GetMapping
-  List<TripResponseDto> getAll() {
-    return tripService.getAll()
+  ResponseEntity<Page<TripResponseDto>> getAll(
+      @RequestParam(name = "offset", required = false, defaultValue = "0") final int offset,
+      @RequestParam(name = "size", required = false, defaultValue = "25") final int size
+  ) {
+    final Page<TripResponseDto> page = tripService.getAll(offset, size)
+    return ResponseEntity.status(HttpStatus.OK).body(page)
   }
 
   @PostMapping("/specified")
   ResponseEntity<Map<TripType, List<TripResponseDto>>> getSpecifiedTrip(@RequestBody @Validated final TripDto trip) {
     final Map<TripType, List<TripResponseDto>> specifiedTrips = tripService.getSpecifiedTrip(trip)
-    return new ResponseEntity<Map<TripType, List<TripResponseDto>>>(specifiedTrips, HttpStatus.OK)
+    return ResponseEntity.status(HttpStatus.OK).body(specifiedTrips)
   }
 
   @PostMapping

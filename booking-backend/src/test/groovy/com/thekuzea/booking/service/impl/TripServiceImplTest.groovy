@@ -3,6 +3,8 @@ package com.thekuzea.booking.service.impl
 import groovy.transform.CompileStatic
 import org.modelmapper.ModelMapper
 import org.junit.jupiter.api.Test
+import org.springframework.data.domain.PageImpl
+import org.springframework.data.domain.PageRequest
 
 import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.dto.TripResponseDto
@@ -61,6 +63,19 @@ class TripServiceImplTest {
     assertEquals("profile-1", seat.getAssignedProfileUsername())
     assertEquals(false, seat.isAvailable)
     verify(tripRepository).save(trip)
+  }
+
+  @Test
+  void getAllBuildsPageableFromOffsetAndSize() {
+    final TripRepository tripRepository = mock(TripRepository)
+    final def pageable = PageRequest.of(2, 5)
+    when(tripRepository.findAll(pageable)).thenReturn(new PageImpl<Trip>([], pageable, 0))
+    final TripServiceImpl tripService = createTripService(tripRepository)
+
+    final def trips = tripService.getAll(2, 5)
+
+    assertEquals(0, trips.getTotalElements())
+    verify(tripRepository).findAll(pageable)
   }
 
   @Test

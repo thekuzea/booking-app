@@ -2,6 +2,8 @@ package com.thekuzea.booking.service.impl
 
 import groovy.transform.TupleConstructor
 import groovy.transform.CompileStatic
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 
 import com.thekuzea.booking.model.dto.PlaneDto
@@ -22,9 +24,10 @@ class PlaneServiceImpl implements PlaneService {
   private final PlaneMapper planeMapper
 
   @Override
-  List<PlaneResponseDto> getAll() {
-    return planeRepository.findAll()
-        .collect { Plane plane -> planeMapper.toPlaneResponseDto(plane) }
+  Page<PlaneResponseDto> getAll(final int offset, final int size) {
+    final PageRequest pageable = PageRequest.of(offset, size)
+    return planeRepository.findAll(pageable)
+        .map { Plane plane -> planeMapper.toPlaneResponseDto(plane) }
   }
 
   @Override

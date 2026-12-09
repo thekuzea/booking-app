@@ -1,6 +1,8 @@
 package com.thekuzea.booking.controller
 
 import org.junit.jupiter.api.Test
+import org.springframework.data.domain.PageImpl
+import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 
 import com.thekuzea.booking.model.dto.PlaneDto
@@ -10,9 +12,24 @@ import com.thekuzea.booking.service.PlaneService
 import static org.junit.jupiter.api.Assertions.assertEquals
 import static org.junit.jupiter.api.Assertions.assertSame
 import static org.mockito.Mockito.mock
+import static org.mockito.Mockito.verify
 import static org.mockito.Mockito.when
 
 class PlaneControllerTest {
+
+  @Test
+  void getAllReturnsPageFromServiceUsingOffsetAndSize() {
+    final PlaneService planeService = mock(PlaneService)
+    final def page = new PageImpl<PlaneResponseDto>([], PageRequest.of(1, 5), 0)
+    when(planeService.getAll(1, 5)).thenReturn(page)
+    final PlaneController planeController = new PlaneController(planeService)
+
+    final def response = planeController.getAll(1, 5)
+
+    assertEquals(HttpStatus.OK, response.getStatusCode())
+    assertSame(page, response.getBody())
+    verify(planeService).getAll(1, 5)
+  }
 
   @Test
   void addPlaneReturnsCreatedResponseWithPlaneDto() {

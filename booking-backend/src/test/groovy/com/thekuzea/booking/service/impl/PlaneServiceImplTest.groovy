@@ -3,6 +3,8 @@ package com.thekuzea.booking.service.impl
 import groovy.transform.CompileStatic
 import org.modelmapper.ModelMapper
 import org.junit.jupiter.api.Test
+import org.springframework.data.domain.PageImpl
+import org.springframework.data.domain.PageRequest
 
 import com.thekuzea.booking.model.dto.PlaneDto
 import com.thekuzea.booking.model.dto.PlaneResponseDto
@@ -24,14 +26,17 @@ class PlaneServiceImplTest {
   void getAllReturnsPlaneDtos() {
     final PlaneRepository planeRepository = mock(PlaneRepository)
     final PlaneMapper planeMapper = new PlaneMapper(new ModelMapper())
-    when(planeRepository.findAll()).thenReturn([new Plane(id: "plane-1", name: "Airbus A320")])
+    final def pageable = PageRequest.of(2, 1)
+    when(planeRepository.findAll(pageable)).thenReturn(
+        new PageImpl([new Plane(id: "plane-1", name: "Airbus A320")], pageable, 1)
+    )
     final PlaneServiceImpl planeService = new PlaneServiceImpl(planeRepository, planeMapper)
 
-    final List<PlaneResponseDto> planes = planeService.getAll()
+    final def planes = planeService.getAll(2, 1)
 
-    assertEquals(1, planes.size())
-    assertEquals("plane-1", planes.get(0).getId())
-    assertEquals("Airbus A320", planes.get(0).getName())
+    assertEquals(1, planes.getContent().size())
+    assertEquals("plane-1", planes.getContent().get(0).getId())
+    assertEquals("Airbus A320", planes.getContent().get(0).getName())
   }
 
   @Test

@@ -3,6 +3,8 @@ package com.thekuzea.booking.service.impl
 import groovy.transform.CompileStatic
 import groovy.transform.TupleConstructor
 import org.apache.commons.collections4.CollectionUtils
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 
 import com.thekuzea.booking.model.dto.TripDto
@@ -34,8 +36,10 @@ class TripServiceImpl implements TripService {
   private final PlaneRepository planeRepository
 
   @Override
-  List<TripResponseDto> getAll() {
-    return toTripResponseDtoList(tripRepository.findAll())
+  Page<TripResponseDto> getAll(final int offset, final int size) {
+    final PageRequest pageable = PageRequest.of(offset, size)
+    return tripRepository.findAll(pageable)
+        .map { Trip trip -> tripMapper.toTripResponseDto(trip) }
   }
 
   @Override

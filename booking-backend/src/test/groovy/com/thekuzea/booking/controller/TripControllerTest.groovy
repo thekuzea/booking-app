@@ -1,6 +1,8 @@
 package com.thekuzea.booking.controller
 
 import org.junit.jupiter.api.Test
+import org.springframework.data.domain.PageImpl
+import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 
 import com.thekuzea.booking.model.dto.TripResponseDto
@@ -29,6 +31,19 @@ class TripControllerTest {
     assertEquals(HttpStatus.ACCEPTED, response.getStatusCode())
     assertEquals(null, response.getBody())
     verify(tripService).bookForProfile(booking)
+  }
+
+  @Test
+  void getAllReturnsPageFromServiceUsingOffsetAndSize() {
+    final TripService tripService = mock(TripService)
+    final def page = new PageImpl<TripResponseDto>([], PageRequest.of(1, 5), 0)
+    when(tripService.getAll(1, 5)).thenReturn(page)
+    final TripController tripController = new TripController(tripService)
+
+    final def response = tripController.getAll(1, 5)
+
+    assertEquals(HttpStatus.OK, response.getStatusCode())
+    assertSame(page, response.getBody())
   }
 
   @Test
