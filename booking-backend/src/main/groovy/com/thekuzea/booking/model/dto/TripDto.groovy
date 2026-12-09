@@ -1,25 +1,32 @@
 package com.thekuzea.booking.model.dto
 
+import java.time.ZonedDateTime
+
 import jakarta.validation.constraints.NotNull
 
 import com.thekuzea.booking.model.enums.TripClass
 
-import java.time.LocalDate
-
 class TripDto {
 
   @NotNull
-  String placeOfDeparture
+  String countryOfDeparture
 
   @NotNull
-  String placeOfArrival
+  String cityOfDeparture
 
   @NotNull
-  LocalDate departureDate
+  ZonedDateTime departureTimestamp
+
+  @NotNull
+  String countryOfArrival
+
+  @NotNull
+  String cityOfArrival
+
+  @NotNull
+  ZonedDateTime arrivalTimestamp
 
   boolean isOneway
-
-  LocalDate returningDate
 
   @NotNull
   TripClass tripClass

@@ -24,9 +24,12 @@ class TripMapper {
 
   Trip toTripEntity(final TripDto dto) {
     final Trip entity = new Trip()
-    entity.setPlaceOfDeparture(dto.getPlaceOfDeparture())
-    entity.setPlaceOfArrival(dto.getPlaceOfArrival())
-    entity.setDepartureDate(dto.getDepartureDate())
+    entity.setCountryOfDeparture(dto.getCountryOfDeparture())
+    entity.setCityOfDeparture(dto.getCityOfDeparture())
+    entity.setDepartureTimestamp(dto.getDepartureTimestamp())
+    entity.setCountryOfArrival(dto.getCountryOfArrival())
+    entity.setCityOfArrival(dto.getCityOfArrival())
+    entity.setArrivalTimestamp(dto.getArrivalTimestamp())
     entity.setTripClass(dto.getTripClass())
 
     if (dto.getPlane() != null) {

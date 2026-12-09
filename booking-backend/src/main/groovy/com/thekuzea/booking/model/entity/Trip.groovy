@@ -1,28 +1,30 @@
 package com.thekuzea.booking.model.entity
 
-import groovy.transform.EqualsAndHashCode
+import java.time.ZonedDateTime
 
-import com.thekuzea.booking.model.enums.TripClass
 import org.springframework.data.annotation.Id
-import org.springframework.data.annotation.Transient
 import org.springframework.data.mongodb.core.mapping.DBRef
 import org.springframework.data.mongodb.core.mapping.Document
 
-import jakarta.validation.constraints.NotNull
-import java.time.LocalDate
+import com.thekuzea.booking.model.enums.TripClass
 
-@EqualsAndHashCode
 @Document(collection = "trips")
 class Trip {
 
   @Id
   String id
 
-  String placeOfDeparture
+  String countryOfDeparture
 
-  String placeOfArrival
+  String cityOfDeparture
 
-  LocalDate departureDate
+  ZonedDateTime departureTimestamp
+
+  String countryOfArrival
+
+  String cityOfArrival
+
+  ZonedDateTime arrivalTimestamp
 
   TripClass tripClass
 

@@ -1,20 +1,22 @@
 package com.thekuzea.booking.model.dto
 
-import com.thekuzea.booking.model.enums.TripClass
-
-import java.time.LocalDate
+import java.time.ZonedDateTime
 
 class TripResponseDto {
 
   String id
 
-  String placeOfDeparture
+  String countryOfDeparture
 
-  String placeOfArrival
+  String cityOfDeparture
 
-  LocalDate departureDate
+  ZonedDateTime departureTimestamp
 
-  TripClass tripClass
+  String countryOfArrival
+
+  String cityOfArrival
+
+  ZonedDateTime arrivalTimestamp
 
   Map<Integer, RegistrationProfileResponseDto> passengers
 

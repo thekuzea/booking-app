@@ -12,7 +12,7 @@ import com.thekuzea.booking.model.entity.Profile
 import com.thekuzea.booking.model.entity.Trip
 import com.thekuzea.booking.model.enums.TripClass
 
-import java.time.LocalDate
+import java.time.ZonedDateTime
 
 import static org.junit.jupiter.api.Assertions.assertEquals
 import static org.junit.jupiter.api.Assertions.assertNotNull
@@ -23,16 +23,22 @@ class TripMapperTest {
   @Test
   void toTripResponseDtoMapsTripAndNestedDetailsWithoutPassword() {
     final Profile passenger = new Profile(username: "traveler", firstName: "Taylor", password: "secret")
-    final Trip trip = new Trip(id: "trip-1", placeOfDeparture: "A", placeOfArrival: "B",
-        departureDate: LocalDate.of(2026, 1, 10), tripClass: TripClass.ECONOMY,
+    final Trip trip = new Trip(id: "trip-1", countryOfDeparture: "Country A", cityOfDeparture: "A",
+        departureTimestamp: ZonedDateTime.parse("2026-01-10T09:00:00Z"),
+        countryOfArrival: "Country B", cityOfArrival: "B",
+        arrivalTimestamp: ZonedDateTime.parse("2026-01-10T11:00:00Z"), tripClass: TripClass.ECONOMY,
         passengers: [(1): passenger], plane: new Plane(id: "plane-1", name: "Airbus A320"))
     final TripMapper tripMapper = new TripMapper(new PlaneMapper(), new ProfileMapper())
 
     final TripResponseDto response = tripMapper.toTripResponseDto(trip)
 
     assertEquals("trip-1", response.getId())
-    assertEquals("A", response.getPlaceOfDeparture())
-    assertEquals("B", response.getPlaceOfArrival())
+    assertEquals("Country A", response.getCountryOfDeparture())
+    assertEquals("A", response.getCityOfDeparture())
+    assertEquals("Country B", response.getCountryOfArrival())
+    assertEquals("B", response.getCityOfArrival())
+    assertEquals(ZonedDateTime.parse("2026-01-10T09:00:00Z"), response.getDepartureTimestamp())
+    assertEquals(ZonedDateTime.parse("2026-01-10T11:00:00Z"), response.getArrivalTimestamp())
     assertEquals("Airbus A320", response.getPlane().getName())
     assertNotNull(response.getPassengers())
     assertEquals("Taylor", response.getPassengers().get(1).getFirstName())
@@ -41,9 +47,12 @@ class TripMapperTest {
   @Test
   void toTripEntityMapsTripDtoAndNestedDetails() {
     final TripDto dto = new TripDto(
-        placeOfDeparture: "A",
-        placeOfArrival: "B",
-        departureDate: LocalDate.of(2026, 1, 10),
+        countryOfDeparture: "Country A",
+        cityOfDeparture: "A",
+        countryOfArrival: "Country B",
+        cityOfArrival: "B",
+        departureTimestamp: ZonedDateTime.parse("2026-01-10T09:00:00Z"),
+        arrivalTimestamp: ZonedDateTime.parse("2026-01-10T11:00:00Z"),
         isOneway: true,
         tripClass: TripClass.ECONOMY,
         plane: new PlaneResponseDto(id: "plane-1", name: "Airbus A320"),
@@ -53,8 +62,12 @@ class TripMapperTest {
 
     final Trip trip = tripMapper.toTripEntity(dto)
 
-    assertEquals("A", trip.getPlaceOfDeparture())
-    assertEquals("B", trip.getPlaceOfArrival())
+    assertEquals("Country A", trip.getCountryOfDeparture())
+    assertEquals("A", trip.getCityOfDeparture())
+    assertEquals("Country B", trip.getCountryOfArrival())
+    assertEquals("B", trip.getCityOfArrival())
+    assertEquals(dto.getDepartureTimestamp(), trip.getDepartureTimestamp())
+    assertEquals(dto.getArrivalTimestamp(), trip.getArrivalTimestamp())
     assertEquals("plane-1", trip.getPlane().getId())
     assertEquals("traveler", trip.getPassengers().get(1).getUsername())
     assertEquals("Taylor", trip.getPassengers().get(1).getFirstName())

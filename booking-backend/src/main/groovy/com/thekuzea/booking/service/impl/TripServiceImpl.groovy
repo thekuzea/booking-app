@@ -30,8 +30,10 @@ class TripServiceImpl implements TripService {
   @Override
   Map<TripType, List<TripResponseDto>> getSpecifiedTrip(final TripDto trip) {
     final Map<TripType, List<TripResponseDto>> specifiedTrips = new EnumMap<>(TripType)
-    final List<Trip> tripsTo = tripRepository.searchSpecifiedTrip(trip.getPlaceOfDeparture(),
-        trip.getPlaceOfArrival(), trip.getDepartureDate(), trip.getTripClass())
+    final List<Trip> tripsTo = tripRepository.searchSpecifiedTrip(
+        trip.getCountryOfDeparture(), trip.getCityOfDeparture(), trip.getDepartureTimestamp(),
+        trip.getCountryOfArrival(), trip.getCityOfArrival(), trip.getTripClass()
+    )
 
     if (trip.getIsOneway()) {
       if (CollectionUtils.isEmpty(tripsTo)) {
@@ -42,8 +44,10 @@ class TripServiceImpl implements TripService {
       return specifiedTrips
     }
 
-    final List<Trip> tripsFrom = tripRepository.searchSpecifiedTrip(trip.getPlaceOfArrival(),
-        trip.getPlaceOfDeparture(), trip.getReturningDate(), trip.getTripClass())
+    final List<Trip> tripsFrom = tripRepository.searchSpecifiedTrip(
+        trip.getCountryOfArrival(), trip.getCityOfArrival(), trip.getArrivalTimestamp(),
+        trip.getCountryOfDeparture(), trip.getCityOfDeparture(), trip.getTripClass()
+    )
 
     if (CollectionUtils.isEmpty(tripsTo) || CollectionUtils.isEmpty(tripsFrom)) {
       throw new TripNotFoundException()
@@ -56,8 +60,10 @@ class TripServiceImpl implements TripService {
   @Override
   TripResponseDto save(final TripDto tripDto) {
     final Trip trip = tripMapper.toTripEntity(tripDto)
-    if (tripRepository.existsByPlaceOfDepartureAndPlaceOfArrivalAndDepartureDateAndTripClass(
-        trip.getPlaceOfDeparture(), trip.getPlaceOfArrival(), trip.getDepartureDate(), trip.getTripClass())) {
+    if (tripRepository.existsMatchingTrip(
+        trip.getCountryOfDeparture(), trip.getCityOfDeparture(), trip.getDepartureTimestamp(),
+        trip.getCountryOfArrival(), trip.getCityOfArrival(), trip.getTripClass()
+    )) {
       throw new TripAlreadyExistsException()
     }
 
@@ -73,20 +79,36 @@ class TripServiceImpl implements TripService {
     if (trip.getPlane() != null) {
       currentTrip.setPlane(trip.getPlane())
     }
-    if (trip.getDepartureDate() != null) {
-      currentTrip.setDepartureDate(trip.getDepartureDate())
+    if (trip.getCountryOfDeparture() != null) {
+      currentTrip.setCountryOfDeparture(trip.getCountryOfDeparture())
     }
-    if (trip.getPlaceOfDeparture() != null) {
-      currentTrip.setPlaceOfDeparture(trip.getPlaceOfDeparture())
+    if (trip.getCityOfDeparture() != null) {
+      currentTrip.setCityOfDeparture(trip.getCityOfDeparture())
     }
-    if (trip.getPlaceOfArrival() != null) {
-      currentTrip.setPlaceOfArrival(trip.getPlaceOfArrival())
+    if (trip.getDepartureTimestamp() != null) {
+      currentTrip.setDepartureTimestamp(trip.getDepartureTimestamp())
+    }
+    if (trip.getCountryOfArrival() != null) {
+      currentTrip.setCountryOfArrival(trip.getCountryOfArrival())
+    }
+    if (trip.getCityOfArrival() != null) {
+      currentTrip.setCityOfArrival(trip.getCityOfArrival())
+    }
+    if (trip.getArrivalTimestamp() != null) {
+      currentTrip.setArrivalTimestamp(trip.getArrivalTimestamp())
     }
     if (trip.getTripClass() != null) {
       currentTrip.setTripClass(trip.getTripClass())
     }
     if (trip.getPassengers() != null) {
       currentTrip.setPassengers(trip.getPassengers())
+    }
+
+    if (tripRepository.existsMatchingTripExceptId(
+        currentTrip.getCountryOfDeparture(), currentTrip.getCityOfDeparture(), currentTrip.getDepartureTimestamp(),
+        currentTrip.getCountryOfArrival(), currentTrip.getCityOfArrival(), currentTrip.getTripClass(), id
+    )) {
+      throw new TripAlreadyExistsException()
     }
 
     final Trip savedTrip = tripRepository.save(currentTrip)

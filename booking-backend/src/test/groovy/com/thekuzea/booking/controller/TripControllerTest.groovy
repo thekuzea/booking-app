@@ -19,7 +19,7 @@ class TripControllerTest {
   void getSpecifiedTripReturnsServiceResult() {
     final TripService tripService = mock(TripService)
     final TripDto trip = new TripDto(isOneway: true)
-    final TripResponseDto tripResponse = new TripResponseDto(placeOfDeparture: "A")
+    final TripResponseDto tripResponse = new TripResponseDto(cityOfDeparture: "A")
     final Map<TripType, List<TripResponseDto>> specifiedTrips = [(TripType.ONEWAY): [tripResponse]]
     when(tripService.getSpecifiedTrip(trip)).thenReturn(specifiedTrips)
     final TripController tripController = new TripController(tripService)
@@ -33,8 +33,8 @@ class TripControllerTest {
   @Test
   void addTripReturnsCreatedResponseWithSavedTrip() {
     final TripService tripService = mock(TripService)
-    final TripDto trip = new TripDto(placeOfDeparture: "A")
-    final TripResponseDto savedTrip = new TripResponseDto(id: "trip-1", placeOfDeparture: "A")
+    final TripDto trip = new TripDto(cityOfDeparture: "A")
+    final TripResponseDto savedTrip = new TripResponseDto(id: "trip-1", cityOfDeparture: "A")
     when(tripService.save(trip)).thenReturn(savedTrip)
     final TripController tripController = new TripController(tripService)
 
@@ -47,8 +47,8 @@ class TripControllerTest {
   @Test
   void updateTripReturnsAcceptedResponseWithUpdatedTrip() {
     final TripService tripService = mock(TripService)
-    final TripDto trip = new TripDto(placeOfArrival: "C")
-    final TripResponseDto updatedTrip = new TripResponseDto(id: "trip-1", placeOfArrival: "C")
+    final TripDto trip = new TripDto(cityOfArrival: "C")
+    final TripResponseDto updatedTrip = new TripResponseDto(id: "trip-1", cityOfArrival: "C")
     when(tripService.update("trip-1", trip)).thenReturn(updatedTrip)
     final TripController tripController = new TripController(tripService)
 
