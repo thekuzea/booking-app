@@ -18,7 +18,7 @@ class TripResponseDto {
 
   ZonedDateTime arrivalTimestamp
 
-  Map<Integer, RegistrationProfileResponseDto> passengers
+  Set<PassengerSeatDto> passengers
 
   PlaneResponseDto plane
 }

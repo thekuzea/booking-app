@@ -10,4 +10,10 @@ class Plane {
   String id
 
   String name
+
+  int seatsNumber
+
+  int numberOfRows
+
+  int numberOfColumns
 }

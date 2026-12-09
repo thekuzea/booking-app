@@ -6,4 +6,8 @@ import groovy.transform.Immutable
 class PlaneDto {
 
   String name
+
+  int numberOfRows
+
+  int numberOfColumns
 }

@@ -1,26 +1,33 @@
 package com.thekuzea.booking.service.impl
 
+import groovy.transform.CompileStatic
 import groovy.transform.TupleConstructor
 import org.apache.commons.collections4.CollectionUtils
 import org.springframework.stereotype.Service
 
-import com.thekuzea.booking.model.dto.TripResponseDto
 import com.thekuzea.booking.model.dto.TripDto
+import com.thekuzea.booking.model.dto.TripResponseDto
+import com.thekuzea.booking.model.entity.Plane
 import com.thekuzea.booking.model.entity.Trip
 import com.thekuzea.booking.model.enums.TripType
+import com.thekuzea.booking.model.exception.PlaneNotFoundException
 import com.thekuzea.booking.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.model.exception.TripNotFoundException
 import com.thekuzea.booking.model.mapper.TripMapper
+import com.thekuzea.booking.repository.PlaneRepository
 import com.thekuzea.booking.repository.TripRepository
 import com.thekuzea.booking.service.TripService
 
 @Service
 @TupleConstructor(includeFields = true, defaults = false)
+@CompileStatic
 class TripServiceImpl implements TripService {
 
   private final TripRepository tripRepository
 
   private final TripMapper tripMapper
+
+  private final PlaneRepository planeRepository
 
   @Override
   List<TripResponseDto> getAll() {
@@ -59,7 +66,13 @@ class TripServiceImpl implements TripService {
 
   @Override
   TripResponseDto save(final TripDto tripDto) {
+    final String planeId = tripDto.getPlaneId()
+    Plane plane = planeRepository.findById(planeId).orElseThrow(() -> new PlaneNotFoundException(planeId))
+
     final Trip trip = tripMapper.toTripEntity(tripDto)
+    trip.setPlane(plane)
+    trip.initializePassengerSeats()
+
     if (tripRepository.existsMatchingTrip(
         trip.getCountryOfDeparture(), trip.getCityOfDeparture(), trip.getDepartureTimestamp(),
         trip.getCountryOfArrival(), trip.getCityOfArrival(), trip.getTripClass()
@@ -76,9 +89,6 @@ class TripServiceImpl implements TripService {
     final Trip trip = tripMapper.toTripEntity(tripDto)
     final Trip currentTrip = tripRepository.findById(id).orElseThrow { new TripNotFoundException(id) }
 
-    if (trip.getPlane() != null) {
-      currentTrip.setPlane(trip.getPlane())
-    }
     if (trip.getCountryOfDeparture() != null) {
       currentTrip.setCountryOfDeparture(trip.getCountryOfDeparture())
     }
@@ -99,9 +109,6 @@ class TripServiceImpl implements TripService {
     }
     if (trip.getTripClass() != null) {
       currentTrip.setTripClass(trip.getTripClass())
-    }
-    if (trip.getPassengers() != null) {
-      currentTrip.setPassengers(trip.getPassengers())
     }
 
     if (tripRepository.existsMatchingTripExceptId(

@@ -5,4 +5,8 @@ class PlaneResponseDto {
   String id
 
   String name
+
+  int numberOfRows
+
+  int numberOfColumns
 }

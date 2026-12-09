@@ -31,7 +31,5 @@ class TripDto {
   @NotNull
   TripClass tripClass
 
-  Map<Integer, RegistrationProfileResponseDto> passengers
-
-  PlaneResponseDto plane
+  String planeId
 }
