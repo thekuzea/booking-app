@@ -1,0 +1,261 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "create-locations",
+        "author": "booking-app",
+        "changes": [
+          {
+            "createCollection": {
+              "collectionName": "locations"
+            }
+          },
+          {
+            "insertMany": {
+              "collectionName": "locations",
+              "documents": {
+                "$rawJson": [
+                  {
+                    "country": "Albania",
+                    "city": "Tirana",
+                    "timezone": "Europe/Tirane"
+                  },
+                  {
+                    "country": "Armenia",
+                    "city": "Yerevan",
+                    "timezone": "Asia/Yerevan"
+                  },
+                  {
+                    "country": "Austria",
+                    "city": "Vienna",
+                    "timezone": "Europe/Vienna"
+                  },
+                  {
+                    "country": "Azerbaijan",
+                    "city": "Baku",
+                    "timezone": "Asia/Baku"
+                  },
+                  {
+                    "country": "Belarus",
+                    "city": "Minsk",
+                    "timezone": "Europe/Minsk"
+                  },
+                  {
+                    "country": "Belgium",
+                    "city": "Brussels",
+                    "timezone": "Europe/Brussels"
+                  },
+                  {
+                    "country": "Bosnia and Herzegovina",
+                    "city": "Sarajevo",
+                    "timezone": "Europe/Sarajevo"
+                  },
+                  {
+                    "country": "Bulgaria",
+                    "city": "Sofia",
+                    "timezone": "Europe/Sofia"
+                  },
+                  {
+                    "country": "Croatia",
+                    "city": "Zagreb",
+                    "timezone": "Europe/Zagreb"
+                  },
+                  {
+                    "country": "Cyprus",
+                    "city": "Nicosia",
+                    "timezone": "Asia/Nicosia"
+                  },
+                  {
+                    "country": "Czechia",
+                    "city": "Prague",
+                    "timezone": "Europe/Prague"
+                  },
+                  {
+                    "country": "Denmark",
+                    "city": "Copenhagen",
+                    "timezone": "Europe/Copenhagen"
+                  },
+                  {
+                    "country": "Estonia",
+                    "city": "Tallinn",
+                    "timezone": "Europe/Tallinn"
+                  },
+                  {
+                    "country": "Finland",
+                    "city": "Helsinki",
+                    "timezone": "Europe/Helsinki"
+                  },
+                  {
+                    "country": "France",
+                    "city": "Paris",
+                    "timezone": "Europe/Paris"
+                  },
+                  {
+                    "country": "Georgia",
+                    "city": "Tbilisi",
+                    "timezone": "Asia/Tbilisi"
+                  },
+                  {
+                    "country": "Germany",
+                    "city": "Berlin",
+                    "timezone": "Europe/Berlin"
+                  },
+                  {
+                    "country": "Greece",
+                    "city": "Athens",
+                    "timezone": "Europe/Athens"
+                  },
+                  {
+                    "country": "Hungary",
+                    "city": "Budapest",
+                    "timezone": "Europe/Budapest"
+                  },
+                  {
+                    "country": "Iceland",
+                    "city": "Reykjavik",
+                    "timezone": "Atlantic/Reykjavik"
+                  },
+                  {
+                    "country": "Ireland",
+                    "city": "Dublin",
+                    "timezone": "Europe/Dublin"
+                  },
+                  {
+                    "country": "Italy",
+                    "city": "Rome",
+                    "timezone": "Europe/Rome"
+                  },
+                  {
+                    "country": "Kazakhstan",
+                    "city": "Astana",
+                    "timezone": "Asia/Almaty"
+                  },
+                  {
+                    "country": "Latvia",
+                    "city": "Riga",
+                    "timezone": "Europe/Riga"
+                  },
+                  {
+                    "country": "Liechtenstein",
+                    "city": "Vaduz",
+                    "timezone": "Europe/Vaduz"
+                  },
+                  {
+                    "country": "Lithuania",
+                    "city": "Vilnius",
+                    "timezone": "Europe/Vilnius"
+                  },
+                  {
+                    "country": "Luxembourg",
+                    "city": "Luxembourg",
+                    "timezone": "Europe/Luxembourg"
+                  },
+                  {
+                    "country": "Malta",
+                    "city": "Valletta",
+                    "timezone": "Europe/Malta"
+                  },
+                  {
+                    "country": "Moldova",
+                    "city": "Chisinau",
+                    "timezone": "Europe/Chisinau"
+                  },
+                  {
+                    "country": "Monaco",
+                    "city": "Monaco",
+                    "timezone": "Europe/Monaco"
+                  },
+                  {
+                    "country": "Montenegro",
+                    "city": "Podgorica",
+                    "timezone": "Europe/Podgorica"
+                  },
+                  {
+                    "country": "Netherlands",
+                    "city": "Amsterdam",
+                    "timezone": "Europe/Amsterdam"
+                  },
+                  {
+                    "country": "North Macedonia",
+                    "city": "Skopje",
+                    "timezone": "Europe/Skopje"
+                  },
+                  {
+                    "country": "Norway",
+                    "city": "Oslo",
+                    "timezone": "Europe/Oslo"
+                  },
+                  {
+                    "country": "Poland",
+                    "city": "Warsaw",
+                    "timezone": "Europe/Warsaw"
+                  },
+                  {
+                    "country": "Portugal",
+                    "city": "Lisbon",
+                    "timezone": "Europe/Lisbon"
+                  },
+                  {
+                    "country": "Romania",
+                    "city": "Bucharest",
+                    "timezone": "Europe/Bucharest"
+                  },
+                  {
+                    "country": "Russia",
+                    "city": "Moscow",
+                    "timezone": "Europe/Moscow"
+                  },
+                  {
+                    "country": "Serbia",
+                    "city": "Belgrade",
+                    "timezone": "Europe/Belgrade"
+                  },
+                  {
+                    "country": "Slovakia",
+                    "city": "Bratislava",
+                    "timezone": "Europe/Bratislava"
+                  },
+                  {
+                    "country": "Slovenia",
+                    "city": "Ljubljana",
+                    "timezone": "Europe/Ljubljana"
+                  },
+                  {
+                    "country": "Spain",
+                    "city": "Madrid",
+                    "timezone": "Europe/Madrid"
+                  },
+                  {
+                    "country": "Sweden",
+                    "city": "Stockholm",
+                    "timezone": "Europe/Stockholm"
+                  },
+                  {
+                    "country": "Switzerland",
+                    "city": "Bern",
+                    "timezone": "Europe/Zurich"
+                  },
+                  {
+                    "country": "Turkey",
+                    "city": "Ankara",
+                    "timezone": "Europe/Istanbul"
+                  },
+                  {
+                    "country": "Ukraine",
+                    "city": "Kyiv",
+                    "timezone": "Europe/Kyiv"
+                  },
+                  {
+                    "country": "United Kingdom",
+                    "city": "London",
+                    "timezone": "Europe/London"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

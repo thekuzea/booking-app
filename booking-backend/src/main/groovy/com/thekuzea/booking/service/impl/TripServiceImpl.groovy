@@ -7,20 +7,17 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 
+import com.thekuzea.booking.model.dto.TripBookProfileDto
 import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.dto.TripResponseDto
-import com.thekuzea.booking.model.dto.TripBookProfileDto
 import com.thekuzea.booking.model.entity.PassengerSeat
-import com.thekuzea.booking.model.entity.Plane
 import com.thekuzea.booking.model.entity.Trip
 import com.thekuzea.booking.model.enums.TripType
-import com.thekuzea.booking.model.exception.PlaneNotFoundException
 import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
 import com.thekuzea.booking.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.model.exception.TripNotFoundException
 import com.thekuzea.booking.model.mapper.TripMapper
-import com.thekuzea.booking.repository.PlaneRepository
 import com.thekuzea.booking.repository.TripRepository
 import com.thekuzea.booking.service.TripService
 
@@ -33,8 +30,6 @@ class TripServiceImpl implements TripService {
 
   private final TripMapper tripMapper
 
-  private final PlaneRepository planeRepository
-
   @Override
   Page<TripResponseDto> getAll(final int offset, final int size) {
     final PageRequest pageable = PageRequest.of(offset, size)
@@ -46,7 +41,7 @@ class TripServiceImpl implements TripService {
   Map<TripType, List<TripResponseDto>> getSpecifiedTrip(final TripDto trip) {
     final Map<TripType, List<TripResponseDto>> specifiedTrips = new EnumMap<>(TripType)
     final List<Trip> tripsTo = tripRepository.searchSpecifiedTrip(
-        trip.getCountryOfDeparture(), trip.getCityOfDeparture(), trip.getDepartureTimestamp(),
+        trip.getCountryOfDeparture(), trip.getCityOfDeparture(), trip.getDepartureTimestamp().toInstant(),
         trip.getCountryOfArrival(), trip.getCityOfArrival(), trip.getTripClass()
     )
 
@@ -60,7 +55,7 @@ class TripServiceImpl implements TripService {
     }
 
     final List<Trip> tripsFrom = tripRepository.searchSpecifiedTrip(
-        trip.getCountryOfArrival(), trip.getCityOfArrival(), trip.getArrivalTimestamp(),
+        trip.getCountryOfArrival(), trip.getCityOfArrival(), trip.getArrivalTimestamp().toInstant(),
         trip.getCountryOfDeparture(), trip.getCityOfDeparture(), trip.getTripClass()
     )
 
@@ -74,11 +69,7 @@ class TripServiceImpl implements TripService {
 
   @Override
   TripResponseDto save(final TripDto tripDto) {
-    final String planeId = tripDto.getPlaneId()
-    Plane plane = planeRepository.findById(planeId).orElseThrow(() -> new PlaneNotFoundException(planeId))
-
     final Trip trip = tripMapper.toTripEntity(tripDto)
-    trip.setPlane(plane)
     trip.initializePassengerSeats()
 
     if (tripRepository.existsMatchingTrip(

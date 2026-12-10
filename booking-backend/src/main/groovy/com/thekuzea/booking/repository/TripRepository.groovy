@@ -1,13 +1,14 @@
 package com.thekuzea.booking.repository
 
-import com.thekuzea.booking.model.entity.Trip
-import com.thekuzea.booking.model.enums.TripClass
+import java.time.Instant
+
 import org.springframework.data.mongodb.repository.MongoRepository
 import org.springframework.data.mongodb.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 
-import java.time.ZonedDateTime
+import com.thekuzea.booking.model.entity.Trip
+import com.thekuzea.booking.model.enums.TripClass
 
 @Repository
 interface TripRepository extends MongoRepository<Trip, String> {
@@ -25,7 +26,7 @@ interface TripRepository extends MongoRepository<Trip, String> {
   List<Trip> searchSpecifiedTrip(
       @Param("countryOfDeparture") String countryOfDeparture,
       @Param("cityOfDeparture") String cityOfDeparture,
-      @Param("departureTimestamp") ZonedDateTime departureTimestamp,
+      @Param("departureTimestamp") Instant departureTimestamp,
       @Param("countryOfArrival") String countryOfArrival,
       @Param("cityOfArrival") String cityOfArrival,
       @Param("tripClass") TripClass tripClass
@@ -44,7 +45,7 @@ interface TripRepository extends MongoRepository<Trip, String> {
   boolean existsMatchingTrip(
       @Param("countryOfDeparture") String countryOfDeparture,
       @Param("cityOfDeparture") String cityOfDeparture,
-      @Param("departureTimestamp") ZonedDateTime departureTimestamp,
+      @Param("departureTimestamp") Instant departureTimestamp,
       @Param("countryOfArrival") String countryOfArrival,
       @Param("cityOfArrival") String cityOfArrival,
       @Param("tripClass") TripClass tripClass
@@ -64,7 +65,7 @@ interface TripRepository extends MongoRepository<Trip, String> {
   boolean existsMatchingTripExceptId(
       @Param("countryOfDeparture") String countryOfDeparture,
       @Param("cityOfDeparture") String cityOfDeparture,
-      @Param("departureTimestamp") ZonedDateTime departureTimestamp,
+      @Param("departureTimestamp") Instant departureTimestamp,
       @Param("countryOfArrival") String countryOfArrival,
       @Param("cityOfArrival") String cityOfArrival,
       @Param("tripClass") TripClass tripClass,

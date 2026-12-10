@@ -1,4 +1,5 @@
 rootProject.name = 'booking-project'
 
+include 'booking-db'
 include 'booking-backend'
 include 'booking-frontend'

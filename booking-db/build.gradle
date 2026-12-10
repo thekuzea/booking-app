@@ -1,0 +1,43 @@
+buildscript {
+  repositories {
+    mavenCentral()
+  }
+  dependencies {
+    classpath 'org.liquibase:liquibase-core:4.33.0'
+  }
+}
+
+plugins {
+  id 'groovy'
+  id 'org.liquibase.gradle' version '3.1.1'
+}
+
+group = 'com.thekuzea.booking'
+version = '0.0.1-SNAPSHOT'
+
+repositories {
+  mavenCentral()
+}
+
+dependencies {
+  liquibaseRuntime 'org.liquibase:liquibase-core:4.33.0'
+  liquibaseRuntime 'org.liquibase.ext:liquibase-mongodb:4.33.0'
+  liquibaseRuntime 'info.picocli:picocli:4.7.6'
+  liquibaseRuntime sourceSets.main.output
+}
+
+liquibase {
+  activities {
+    main {
+      changelogFile 'db/changelog.json'
+      url providers.gradleProperty('liquibaseUrl')
+        .orElse(providers.environmentVariable('LIQUIBASE_URL'))
+        .orElse('mongodb://localhost:27017/bookingdb')
+    }
+  }
+  runList = 'main'
+}
+
+tasks.named('build') {
+  dependsOn tasks.named('update')
+}

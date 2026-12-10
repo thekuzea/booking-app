@@ -12,6 +12,7 @@ import com.thekuzea.booking.model.dto.TripBookProfileDto
 import com.thekuzea.booking.model.entity.PassengerSeat
 import com.thekuzea.booking.model.entity.Plane
 import com.thekuzea.booking.model.entity.Trip
+import com.thekuzea.booking.model.entity.Location
 import com.thekuzea.booking.model.enums.TripClass
 import com.thekuzea.booking.model.enums.TripType
 import com.thekuzea.booking.model.exception.TripAlreadyExistsException
@@ -21,8 +22,10 @@ import com.thekuzea.booking.model.exception.TripNotFoundException
 import com.thekuzea.booking.model.mapper.TripMapper
 import com.thekuzea.booking.model.mapper.PassengerSeatMapper
 import com.thekuzea.booking.repository.PlaneRepository
+import com.thekuzea.booking.repository.LocationRepository
 import com.thekuzea.booking.repository.TripRepository
 
+import java.time.Instant
 import java.time.ZonedDateTime
 
 import static org.junit.jupiter.api.Assertions.assertEquals
@@ -42,6 +45,9 @@ class TripServiceImplTest {
   private static final ZonedDateTime DEPARTURE_TIMESTAMP = ZonedDateTime.parse("2026-01-10T09:00:00Z")
   private static final ZonedDateTime ARRIVAL_TIMESTAMP = ZonedDateTime.parse("2026-01-10T11:00:00Z")
   private static final ZonedDateTime UPDATE_TIMESTAMP = ZonedDateTime.parse("2026-01-17T09:00:00Z")
+  private static final Instant DEPARTURE_INSTANT = DEPARTURE_TIMESTAMP.toInstant()
+  private static final Instant ARRIVAL_INSTANT = ARRIVAL_TIMESTAMP.toInstant()
+  private static final Instant UPDATE_INSTANT = UPDATE_TIMESTAMP.toInstant()
 
   private static TripDto tripRequest(final boolean oneway = true) {
     return new TripDto(countryOfDeparture: "Country A", cityOfDeparture: "A",
@@ -109,8 +115,10 @@ class TripServiceImplTest {
   @Test
   void getSpecifiedTripReturnsOnewayTripsByType() {
     final TripRepository tripRepository = mock(TripRepository)
-    final Trip outboundTrip = new Trip(cityOfDeparture: "A", cityOfArrival: "B", passengerSeats: [] as Set)
-    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_TIMESTAMP, "Country B", "B",
+    final Trip outboundTrip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
+        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
+        arrivalTimestamp: ARRIVAL_INSTANT, passengerSeats: [] as Set)
+    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_INSTANT, "Country B", "B",
         TripClass.ECONOMY)).thenReturn([outboundTrip])
     final TripServiceImpl tripService = createTripService(tripRepository)
 
@@ -124,11 +132,15 @@ class TripServiceImplTest {
   @Test
   void getSpecifiedTripReturnsBothDirectionsByType() {
     final TripRepository tripRepository = mock(TripRepository)
-    final Trip outboundTrip = new Trip(cityOfDeparture: "A", cityOfArrival: "B", passengerSeats: [] as Set)
-    final Trip inboundTrip = new Trip(cityOfDeparture: "B", cityOfArrival: "A", passengerSeats: [] as Set)
-    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_TIMESTAMP, "Country B", "B",
+    final Trip outboundTrip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
+        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
+        arrivalTimestamp: ARRIVAL_INSTANT, passengerSeats: [] as Set)
+    final Trip inboundTrip = new Trip(countryOfDeparture: "Country B", cityOfDeparture: "B",
+        departureTimestamp: ARRIVAL_INSTANT, countryOfArrival: "Country A", cityOfArrival: "A",
+        arrivalTimestamp: DEPARTURE_INSTANT, passengerSeats: [] as Set)
+    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_INSTANT, "Country B", "B",
         TripClass.ECONOMY)).thenReturn([outboundTrip])
-    when(tripRepository.searchSpecifiedTrip("Country B", "B", ARRIVAL_TIMESTAMP, "Country A", "A",
+    when(tripRepository.searchSpecifiedTrip("Country B", "B", ARRIVAL_INSTANT, "Country A", "A",
         TripClass.ECONOMY)).thenReturn([inboundTrip])
     final TripServiceImpl tripService = createTripService(tripRepository)
 
@@ -145,7 +157,7 @@ class TripServiceImplTest {
   @Test
   void getSpecifiedTripThrowsWhenOnewayTripsAreNotFound() {
     final TripRepository tripRepository = mock(TripRepository)
-    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_TIMESTAMP, "Country B", "B",
+    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_INSTANT, "Country B", "B",
         TripClass.ECONOMY)).thenReturn([])
     final TripServiceImpl tripService = createTripService(tripRepository)
 
@@ -157,11 +169,11 @@ class TripServiceImplTest {
   @Test
   void getSpecifiedTripThrowsWhenEitherReturnDirectionIsNotFound() {
     final TripRepository tripRepository = mock(TripRepository)
-    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_TIMESTAMP, "Country B", "B",
+    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_INSTANT, "Country B", "B",
         TripClass.ECONOMY)).thenReturn(
         [new Trip(cityOfDeparture: "A", cityOfArrival: "B", passengerSeats: [] as Set)]
     )
-    when(tripRepository.searchSpecifiedTrip("Country B", "B", ARRIVAL_TIMESTAMP, "Country A", "A",
+    when(tripRepository.searchSpecifiedTrip("Country B", "B", ARRIVAL_INSTANT, "Country A", "A",
         TripClass.ECONOMY)).thenReturn([])
     final TripServiceImpl tripService = createTripService(tripRepository)
 
@@ -175,11 +187,11 @@ class TripServiceImplTest {
     final TripRepository tripRepository = mock(TripRepository)
     final PlaneRepository planeRepository = mock(PlaneRepository)
     final Trip savedTrip = new Trip(id: "trip-1", countryOfDeparture: "Country A", cityOfDeparture: "A",
-        departureTimestamp: DEPARTURE_TIMESTAMP, countryOfArrival: "Country B", cityOfArrival: "B",
-        arrivalTimestamp: ARRIVAL_TIMESTAMP, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set)
+        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
+        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set)
     when(planeRepository.findById("plane-1")).thenReturn(Optional.of(new Plane(id: "plane-1")))
     when(tripRepository.existsMatchingTrip(
-        "Country A", "A", DEPARTURE_TIMESTAMP, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
+        "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
     when(tripRepository.save(any(Trip))).thenReturn(savedTrip)
     final TripServiceImpl tripService = createTripService(tripRepository, planeRepository)
 
@@ -197,8 +209,11 @@ class TripServiceImplTest {
     when(planeRepository.findById("plane-1")).thenReturn(Optional.of(
         new Plane(id: "plane-1", numberOfRows: 2, numberOfColumns: 3)))
     when(tripRepository.existsMatchingTrip(
-        "Country A", "A", DEPARTURE_TIMESTAMP, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
-    when(tripRepository.save(any(Trip))).thenReturn(new Trip(passengerSeats: [] as Set))
+        "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
+    when(tripRepository.save(any(Trip))).thenReturn(new Trip(
+        countryOfDeparture: "Country A", cityOfDeparture: "A", departureTimestamp: DEPARTURE_INSTANT,
+        countryOfArrival: "Country B", cityOfArrival: "B", arrivalTimestamp: ARRIVAL_INSTANT,
+        passengerSeats: [] as Set))
     final TripServiceImpl tripService = createTripService(tripRepository, planeRepository)
     final TripDto tripDto = tripRequest()
 
@@ -222,7 +237,7 @@ class TripServiceImplTest {
     final PlaneRepository planeRepository = mock(PlaneRepository)
     when(planeRepository.findById("plane-1")).thenReturn(Optional.of(new Plane(id: "plane-1")))
     when(tripRepository.existsMatchingTrip(
-        "Country A", "A", DEPARTURE_TIMESTAMP, "Country B", "B", TripClass.ECONOMY)).thenReturn(true)
+        "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(true)
     final TripServiceImpl tripService = createTripService(tripRepository, planeRepository)
 
     assertThrows(TripAlreadyExistsException, {
@@ -235,11 +250,11 @@ class TripServiceImplTest {
   void updateAppliesProvidedFieldsAndReturnsUpdatedTrip() {
     final TripRepository tripRepository = mock(TripRepository)
     final Trip currentTrip = new Trip(id: "trip-1", countryOfDeparture: "Country A", cityOfDeparture: "A",
-        departureTimestamp: DEPARTURE_TIMESTAMP, countryOfArrival: "Country B", cityOfArrival: "B",
-        arrivalTimestamp: ARRIVAL_TIMESTAMP, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set)
+        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
+        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set)
     when(tripRepository.findById("trip-1")).thenReturn(Optional.of(currentTrip))
     when(tripRepository.existsMatchingTripExceptId(
-        "Country A updated", "A updated", UPDATE_TIMESTAMP, "Country B updated", "C", TripClass.BUSINESS,
+        "Country A updated", "A updated", UPDATE_INSTANT, "Country B updated", "C", TripClass.BUSINESS,
         "trip-1")).thenReturn(false)
     when(tripRepository.save(any(Trip))).thenReturn(currentTrip)
     final TripServiceImpl tripService = createTripService(tripRepository)
@@ -251,10 +266,10 @@ class TripServiceImplTest {
 
     assertEquals("Country A updated", currentTrip.getCountryOfDeparture())
     assertEquals("A updated", currentTrip.getCityOfDeparture())
-    assertEquals(UPDATE_TIMESTAMP, currentTrip.getDepartureTimestamp())
+    assertEquals(UPDATE_INSTANT, currentTrip.getDepartureTimestamp())
     assertEquals("Country B updated", currentTrip.getCountryOfArrival())
     assertEquals("C", currentTrip.getCityOfArrival())
-    assertEquals(UPDATE_TIMESTAMP, currentTrip.getArrivalTimestamp())
+    assertEquals(UPDATE_INSTANT, currentTrip.getArrivalTimestamp())
     assertEquals(TripClass.BUSINESS, currentTrip.getTripClass())
     assertEquals("C", result.getCityOfArrival())
     verify(tripRepository).save(currentTrip)
@@ -264,11 +279,11 @@ class TripServiceImplTest {
   void updateThrowsWhenTripSpecificationAlreadyExists() {
     final TripRepository tripRepository = mock(TripRepository)
     final Trip currentTrip = new Trip(id: "trip-1", countryOfDeparture: "Country A", cityOfDeparture: "A",
-        departureTimestamp: DEPARTURE_TIMESTAMP, countryOfArrival: "Country B", cityOfArrival: "B",
-        arrivalTimestamp: ARRIVAL_TIMESTAMP, tripClass: TripClass.ECONOMY)
+        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
+        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY)
     when(tripRepository.findById("trip-1")).thenReturn(Optional.of(currentTrip))
     when(tripRepository.existsMatchingTripExceptId(
-        "Country A", "A", DEPARTURE_TIMESTAMP, "Country B", "C", TripClass.ECONOMY, "trip-1")).thenReturn(true)
+        "Country A", "A", DEPARTURE_INSTANT, "Country B", "C", TripClass.ECONOMY, "trip-1")).thenReturn(true)
     final TripServiceImpl tripService = createTripService(tripRepository)
 
     assertThrows(TripAlreadyExistsException, {
@@ -291,7 +306,27 @@ class TripServiceImplTest {
 
   private static TripMapper createTripMapper() {
     final ModelMapper mapper = new ModelMapper()
-    return new TripMapper(mapper, new PassengerSeatMapper(mapper))
+    final PlaneRepository planeRepository = mock(PlaneRepository)
+    final LocationRepository locationRepository = mock(LocationRepository)
+    when(locationRepository.findByCountryAndCity(any(String), any(String)))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity(null, "A"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity(null, "B"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity("Country A", "A"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity("Country B", "B"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity(null, "A"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity(null, "B"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity("Country A", "A"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity("Country B", "B"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    return new TripMapper(mapper, new PassengerSeatMapper(mapper), planeRepository, locationRepository)
   }
 
   private static TripServiceImpl createTripService(final TripRepository tripRepository) {
@@ -300,6 +335,20 @@ class TripServiceImplTest {
 
   private static TripServiceImpl createTripService(
       final TripRepository tripRepository, final PlaneRepository planeRepository) {
-    return new TripServiceImpl(tripRepository, createTripMapper(), planeRepository)
+    final ModelMapper mapper = new ModelMapper()
+    final LocationRepository locationRepository = mock(LocationRepository)
+    when(locationRepository.findByCountryAndCity(any(String), any(String)))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity(null, "A"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity(null, "B"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity("Country A", "A"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity("Country B", "B"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    final TripMapper tripMapper = new TripMapper(
+        mapper, new PassengerSeatMapper(mapper), planeRepository, locationRepository)
+    return new TripServiceImpl(tripRepository, tripMapper)
   }
 }

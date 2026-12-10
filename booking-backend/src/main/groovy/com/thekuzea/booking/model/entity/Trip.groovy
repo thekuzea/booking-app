@@ -1,6 +1,6 @@
 package com.thekuzea.booking.model.entity
 
-import java.time.ZonedDateTime
+import java.time.Instant
 
 import org.springframework.data.annotation.Id
 import org.springframework.data.mongodb.core.mapping.Document
@@ -19,13 +19,13 @@ class Trip {
 
   String cityOfDeparture
 
-  ZonedDateTime departureTimestamp
+  Instant departureTimestamp
 
   String countryOfArrival
 
   String cityOfArrival
 
-  ZonedDateTime arrivalTimestamp
+  Instant arrivalTimestamp
 
   TripClass tripClass
 
@@ -46,7 +46,11 @@ class Trip {
         final char column = ('A'.charAt(0) + columnIndex) as char
 
         passengerSeats.add(
-            new PassengerSeat(column: column, row: row, isAvailable: true)
+            PassengerSeat.builder()
+                .column(column)
+                .row(row)
+                .isAvailable(true)
+                .build()
         )
       }
     }
