@@ -3,6 +3,7 @@ package com.thekuzea.booking.service.impl
 import groovy.transform.TupleConstructor
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 import com.thekuzea.booking.model.constant.DefaultProfileConstants
 import com.thekuzea.booking.model.dto.RegistrationProfileDto
@@ -15,6 +16,7 @@ import com.thekuzea.booking.repository.ProfileRepository
 import com.thekuzea.booking.service.ProfileService
 
 @Service
+@Transactional(readOnly = true)
 @TupleConstructor(includeFields = true, defaults = false)
 class ProfileServiceImpl implements ProfileService {
 
@@ -25,6 +27,7 @@ class ProfileServiceImpl implements ProfileService {
   private final BCryptPasswordEncoder bCryptPasswordEncoder
 
   @Override
+  @Transactional
   RegistrationProfileResponseDto register(final RegistrationProfileDto registrationProfileDto) {
     final Optional<Profile> foundProfile = profileRepository.findById(registrationProfileDto.getUsername())
     if (foundProfile.isPresent()) {

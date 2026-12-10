@@ -5,6 +5,7 @@ import groovy.transform.CompileStatic
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 import com.thekuzea.booking.model.dto.PlaneDto
 import com.thekuzea.booking.model.dto.PlaneResponseDto
@@ -15,6 +16,7 @@ import com.thekuzea.booking.repository.PlaneRepository
 import com.thekuzea.booking.service.PlaneService
 
 @Service
+@Transactional(readOnly = true)
 @TupleConstructor(includeFields = true, defaults = false)
 @CompileStatic
 class PlaneServiceImpl implements PlaneService {
@@ -31,6 +33,7 @@ class PlaneServiceImpl implements PlaneService {
   }
 
   @Override
+  @Transactional
   PlaneResponseDto save(final PlaneDto planeDto) {
     final Plane plane = planeMapper.toPlaneEntity(planeDto)
     if (planeRepository.findByName(plane.getName()).isPresent()) {

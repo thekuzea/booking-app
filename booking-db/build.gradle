@@ -32,7 +32,7 @@ liquibase {
       changelogFile 'db/changelog.json'
       url providers.gradleProperty('liquibaseUrl')
         .orElse(providers.environmentVariable('LIQUIBASE_URL'))
-        .orElse('mongodb://localhost:27017/bookingdb')
+        .orElse('mongodb://localhost:27017/bookingdb?replicaSet=rs0&directConnection=true')
     }
   }
   runList = 'main'

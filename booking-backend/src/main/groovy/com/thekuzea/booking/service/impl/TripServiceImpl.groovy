@@ -6,6 +6,7 @@ import org.apache.commons.collections4.CollectionUtils
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 import com.thekuzea.booking.model.dto.TripBookProfileDto
 import com.thekuzea.booking.model.dto.TripDto
@@ -22,6 +23,7 @@ import com.thekuzea.booking.repository.TripRepository
 import com.thekuzea.booking.service.TripService
 
 @Service
+@Transactional(readOnly = true)
 @TupleConstructor(includeFields = true, defaults = false)
 @CompileStatic
 class TripServiceImpl implements TripService {
@@ -68,6 +70,7 @@ class TripServiceImpl implements TripService {
   }
 
   @Override
+  @Transactional
   TripResponseDto save(final TripDto tripDto) {
     final Trip trip = tripMapper.toTripEntity(tripDto)
     trip.initializePassengerSeats()
@@ -84,6 +87,7 @@ class TripServiceImpl implements TripService {
   }
 
   @Override
+  @Transactional
   TripResponseDto update(final String id, final TripDto tripDto) {
     final Trip trip = tripMapper.toTripEntity(tripDto)
     final Trip currentTrip = tripRepository.findById(id).orElseThrow { new TripNotFoundException(id) }
@@ -122,6 +126,7 @@ class TripServiceImpl implements TripService {
   }
 
   @Override
+  @Transactional
   void bookForProfile(final TripBookProfileDto booking) {
     final Trip trip = tripRepository.findById(booking.getTripId())
         .orElseThrow(() -> new TripNotFoundException(booking.getTripId()))
