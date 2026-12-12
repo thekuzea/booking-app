@@ -23,10 +23,8 @@ class UserDetailsServiceImpl implements UserDetailsService {
 
   @Override
   UserDetails loadUserByUsername(final String username) throws UsernameNotFoundException {
-    final Profile profile = profileRepository.findById(username).get()
-    if (profile == null) {
-      throw new UsernameNotFoundException("Invalid username or password.")
-    }
+    final Profile profile = profileRepository.findById(username)
+        .orElseThrow(() -> new UsernameNotFoundException("Invalid username or password."))
 
     final Set<GrantedAuthority> grantedAuthorities = new HashSet<>()
     grantedAuthorities.add(new SimpleGrantedAuthority(DefaultProfileConstants.DEFAULT_PROFILE_ROLE))

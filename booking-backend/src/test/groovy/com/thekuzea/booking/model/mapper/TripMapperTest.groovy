@@ -4,8 +4,14 @@ import java.time.Instant
 import java.time.ZonedDateTime
 
 import groovy.transform.CompileStatic
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.modelmapper.ModelMapper
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.Spy
+import org.mockito.junit.jupiter.MockitoExtension
 
 import com.thekuzea.booking.model.dto.PassengerSeatDto
 import com.thekuzea.booking.model.dto.TripDto
@@ -21,14 +27,34 @@ import com.thekuzea.booking.repository.PlaneRepository
 import static org.junit.jupiter.api.Assertions.assertEquals
 import static org.junit.jupiter.api.Assertions.assertNotNull
 import static org.junit.jupiter.api.Assertions.assertTrue
-import static org.mockito.ArgumentMatchers.any
-import static org.mockito.Mockito.mock
 import static org.mockito.Mockito.when
 
 @CompileStatic
+@ExtendWith(MockitoExtension)
 class TripMapperTest {
 
+  @Spy
+  private ModelMapper modelMapper = new ModelMapper()
+
+  @Spy
+  private PassengerSeatMapper passengerSeatMapper = new PassengerSeatMapper(modelMapper)
+
+  @Mock
+  private PlaneRepository planeRepository
+
+  @Mock
+  private LocationRepository locationRepository
+
+  @InjectMocks
+  private TripMapper tripMapper
+
   @Test
+  @DisplayName("""
+    GIVEN: A trip with a plane and UTC locations
+    WHEN: Mapping it to a response DTO
+    THEN: Preserve trip and plane fields
+    AND: Convert timestamps
+    """)
   void toTripResponseDtoMapsTripFieldsAndPlane() {
     final Trip trip = new Trip(id: "trip-1", countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: Instant.parse("2026-01-10T09:00:00Z"),
@@ -36,7 +62,10 @@ class TripMapperTest {
         arrivalTimestamp: Instant.parse("2026-01-10T11:00:00Z"), tripClass: TripClass.ECONOMY,
         passengerSeats: [] as Set,
         plane: new Plane(id: "plane-1", name: "Airbus A320", numberOfRows: 2, numberOfColumns: 3))
-    final TripMapper tripMapper = createTripMapper()
+    when(locationRepository.findByCountryAndCity("Country A", "A"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity("Country B", "B"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
 
     final TripResponseDto response = tripMapper.toTripResponseDto(trip)
 
@@ -54,6 +83,12 @@ class TripMapperTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: A trip with passenger seats and UTC locations
+    WHEN: Mapping it to a response DTO
+    THEN: Map the passenger seats
+    AND: Preserve seat availability
+    """)
   void toTripResponseDtoMapsPassengerSeats() {
     final Trip trip = new Trip(
         countryOfDeparture: "Country A",
@@ -64,7 +99,10 @@ class TripMapperTest {
         arrivalTimestamp: Instant.parse("2026-01-10T11:00:00Z"),
         passengerSeats: [new PassengerSeat(column: 'B' as char, row: 2, isAvailable: true)] as Set
     )
-    final TripMapper tripMapper = createTripMapper()
+    when(locationRepository.findByCountryAndCity("Country A", "A"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+    when(locationRepository.findByCountryAndCity("Country B", "B"))
+        .thenReturn(Optional.of(new Location(timezone: "UTC")))
 
     final TripResponseDto response = tripMapper.toTripResponseDto(trip)
 
@@ -76,6 +114,12 @@ class TripMapperTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: A trip DTO with a valid plane identifier
+    WHEN: Mapping it to an entity
+    THEN: Preserve trip fields
+    AND: Resolve the plane
+    """)
   void toTripEntityMapsTripDtoFieldsAndPlaneId() {
     final TripDto dto = new TripDto(
         countryOfDeparture: "Country A",
@@ -88,7 +132,7 @@ class TripMapperTest {
         tripClass: TripClass.ECONOMY,
         planeId: "plane-1"
     )
-    final TripMapper tripMapper = createTripMapper()
+    when(planeRepository.findById("plane-1")).thenReturn(Optional.of(new Plane(id: "plane-1")))
 
     final Trip trip = tripMapper.toTripEntity(dto)
 
@@ -101,17 +145,5 @@ class TripMapperTest {
     assertEquals(TripClass.ECONOMY, trip.getTripClass())
     assertNotNull(trip.getPlane())
     assertEquals("plane-1", trip.getPlane().getId())
-  }
-
-  private static TripMapper createTripMapper() {
-    final ModelMapper mapper = new ModelMapper()
-    final PlaneRepository planeRepository = mock(PlaneRepository)
-    when(planeRepository.findById("plane-1")).thenReturn(Optional.of(new Plane(id: "plane-1")))
-    final LocationRepository locationRepository = mock(LocationRepository)
-    when(locationRepository.findByCountryAndCity(any(String), any(String)))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity(null, null))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    return new TripMapper(mapper, new PassengerSeatMapper(mapper), planeRepository, locationRepository)
   }
 }

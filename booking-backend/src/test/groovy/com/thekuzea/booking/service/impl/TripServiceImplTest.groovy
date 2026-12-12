@@ -1,18 +1,23 @@
 package com.thekuzea.booking.service.impl
 
 import groovy.transform.CompileStatic
-import org.modelmapper.ModelMapper
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.ArgumentCaptor
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 
 import com.thekuzea.booking.model.dto.TripDto
+import com.thekuzea.booking.model.dto.PageableResponseDto
 import com.thekuzea.booking.model.dto.TripResponseDto
 import com.thekuzea.booking.model.dto.TripBookProfileDto
 import com.thekuzea.booking.model.entity.PassengerSeat
 import com.thekuzea.booking.model.entity.Plane
 import com.thekuzea.booking.model.entity.Trip
-import com.thekuzea.booking.model.entity.Location
 import com.thekuzea.booking.model.enums.TripClass
 import com.thekuzea.booking.model.enums.TripType
 import com.thekuzea.booking.model.exception.TripAlreadyExistsException
@@ -20,10 +25,8 @@ import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
 import com.thekuzea.booking.model.exception.TripNotFoundException
 import com.thekuzea.booking.model.mapper.PageableResponseMapper
+import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.model.mapper.TripMapper
-import com.thekuzea.booking.model.mapper.PassengerSeatMapper
-import com.thekuzea.booking.repository.PlaneRepository
-import com.thekuzea.booking.repository.LocationRepository
 import com.thekuzea.booking.repository.TripRepository
 
 import java.time.Instant
@@ -35,12 +38,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows
 import static org.junit.jupiter.api.Assertions.assertTrue
 import static org.mockito.ArgumentCaptor.forClass
 import static org.mockito.ArgumentMatchers.any
-import static org.mockito.Mockito.mock
 import static org.mockito.Mockito.verify
 import static org.mockito.Mockito.never
 import static org.mockito.Mockito.when
 
 @CompileStatic
+@ExtendWith(MockitoExtension)
 class TripServiceImplTest {
 
   private static final ZonedDateTime DEPARTURE_TIMESTAMP = ZonedDateTime.parse("2026-01-10T09:00:00Z")
@@ -50,19 +53,29 @@ class TripServiceImplTest {
   private static final Instant ARRIVAL_INSTANT = ARRIVAL_TIMESTAMP.toInstant()
   private static final Instant UPDATE_INSTANT = UPDATE_TIMESTAMP.toInstant()
 
-  private static TripDto tripRequest(final boolean oneway = true) {
-    return new TripDto(countryOfDeparture: "Country A", cityOfDeparture: "A",
-        departureTimestamp: DEPARTURE_TIMESTAMP, countryOfArrival: "Country B", cityOfArrival: "B",
-        arrivalTimestamp: ARRIVAL_TIMESTAMP, tripClass: TripClass.ECONOMY, isOneway: oneway, planeId: "plane-1")
-  }
+  @Mock
+  private TripRepository tripRepository
+
+  @Mock
+  private TripMapper tripMapper
+
+  @Mock
+  private PageableResponseMapper pageableResponseMapper
+
+  @InjectMocks
+  private TripServiceImpl tripService
 
   @Test
+  @DisplayName("""
+    GIVEN: A trip with an available seat
+    WHEN: Booking it for a profile
+    THEN: Assign the profile to the seat
+    AND: Save the trip
+    """)
   void bookForProfileAssignsProfileToAvailableSeatAndSavesTrip() {
-    final TripRepository tripRepository = mock(TripRepository)
     final PassengerSeat seat = new PassengerSeat(column: 'B' as char, row: 2, isAvailable: true)
     final Trip trip = new Trip(id: "trip-1", passengerSeats: [seat] as Set)
     when(tripRepository.findById("trip-1")).thenReturn(Optional.of(trip))
-    final TripServiceImpl tripService = createTripService(tripRepository)
 
     tripService.bookForProfile(new TripBookProfileDto(
         tripId: "trip-1", profileId: "profile-1", column: "B", row: 2))
@@ -73,13 +86,20 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: A requested page offset and size
+    WHEN: Retrieving all trips
+    THEN: Return paginated trip data
+    AND: Query the matching page
+    """)
   void getAllBuildsPageableFromOffsetAndSize() {
-    final TripRepository tripRepository = mock(TripRepository)
-    final def pageable = PageRequest.of(2, 5)
+    final PageRequest pageable = PageRequest.of(2, 5)
     when(tripRepository.findAll(pageable)).thenReturn(new PageImpl<Trip>([], pageable, 0))
-    final TripServiceImpl tripService = createTripService(tripRepository)
+    final PageableResponseDto<TripResponseDto> response =
+        new PageableResponseDto<TripResponseDto>(offset: 2, size: 5, totalItems: 0, content: [])
+    when(pageableResponseMapper.toPageableResponseDto(any())).thenReturn(response)
 
-    final def trips = tripService.getAll(2, 5)
+    final PageableResponseDto<TripResponseDto> trips = tripService.getAll(2, 5)
 
     assertEquals(0, trips.getTotalItems())
     assertEquals(2, trips.getOffset())
@@ -88,10 +108,14 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: A trip without the requested seat
+    WHEN: Booking for a profile
+    THEN: Throw a seat-not-found exception
+    AND: Do not save the trip
+    """)
   void bookForProfileThrowsWhenSeatDoesNotExist() {
-    final TripRepository tripRepository = mock(TripRepository)
     when(tripRepository.findById("trip-1")).thenReturn(Optional.of(new Trip(passengerSeats: [] as Set)))
-    final TripServiceImpl tripService = createTripService(tripRepository)
 
     assertThrows(PassengerSeatNotFoundException, {
       tripService.bookForProfile(new TripBookProfileDto(
@@ -101,12 +125,16 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: A trip with an already-booked seat
+    WHEN: Booking for a profile
+    THEN: Throw a seat-already-booked exception
+    AND: Do not save the trip
+    """)
   void bookForProfileThrowsWhenSeatIsAlreadyBooked() {
-    final TripRepository tripRepository = mock(TripRepository)
     final PassengerSeat seat = new PassengerSeat(
         column: 'B' as char, row: 2, isAvailable: false, assignedProfileUsername: "profile-existing")
     when(tripRepository.findById("trip-1")).thenReturn(Optional.of(new Trip(passengerSeats: [seat] as Set)))
-    final TripServiceImpl tripService = createTripService(tripRepository)
 
     assertThrows(PassengerSeatAlreadyBookedException, {
       tripService.bookForProfile(new TripBookProfileDto(
@@ -116,14 +144,19 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: Matching outbound trips for a one-way request
+    WHEN: Searching for trips
+    THEN: Return one-way results
+    AND: Map each trip
+    """)
   void getSpecifiedTripReturnsOnewayTripsByType() {
-    final TripRepository tripRepository = mock(TripRepository)
     final Trip outboundTrip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: ARRIVAL_INSTANT, passengerSeats: [] as Set)
     when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_INSTANT, "Country B", "B",
         TripClass.ECONOMY)).thenReturn([outboundTrip])
-    final TripServiceImpl tripService = createTripService(tripRepository)
+    when(tripMapper.toTripResponseDto(outboundTrip)).thenReturn(new TripResponseDto(cityOfDeparture: "A"))
 
     final Map<TripType, List<TripResponseDto>> result = tripService.getSpecifiedTrip(tripRequest())
 
@@ -133,8 +166,13 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: Matching outbound and inbound trips
+    WHEN: Searching for a return request
+    THEN: Return both directions
+    AND: Preserve their order
+    """)
   void getSpecifiedTripReturnsBothDirectionsByType() {
-    final TripRepository tripRepository = mock(TripRepository)
     final Trip outboundTrip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: ARRIVAL_INSTANT, passengerSeats: [] as Set)
@@ -145,7 +183,8 @@ class TripServiceImplTest {
         TripClass.ECONOMY)).thenReturn([outboundTrip])
     when(tripRepository.searchSpecifiedTrip("Country B", "B", ARRIVAL_INSTANT, "Country A", "A",
         TripClass.ECONOMY)).thenReturn([inboundTrip])
-    final TripServiceImpl tripService = createTripService(tripRepository)
+    when(tripMapper.toTripResponseDto(outboundTrip)).thenReturn(new TripResponseDto(cityOfDeparture: "A"))
+    when(tripMapper.toTripResponseDto(inboundTrip)).thenReturn(new TripResponseDto(cityOfDeparture: "B"))
 
     final Map<TripType, List<TripResponseDto>> result = tripService.getSpecifiedTrip(tripRequest(false))
 
@@ -158,11 +197,15 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: No matching outbound trip
+    WHEN: Searching for a one-way request
+    THEN: Throw a trip-not-found exception
+    AND: Reject the search
+    """)
   void getSpecifiedTripThrowsWhenOnewayTripsAreNotFound() {
-    final TripRepository tripRepository = mock(TripRepository)
     when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_INSTANT, "Country B", "B",
         TripClass.ECONOMY)).thenReturn([])
-    final TripServiceImpl tripService = createTripService(tripRepository)
 
     assertThrows(TripNotFoundException, {
       tripService.getSpecifiedTrip(tripRequest())
@@ -170,15 +213,19 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: One return direction has no matching trip
+    WHEN: Searching for a return request
+    THEN: Throw a trip-not-found exception
+    AND: Reject the incomplete return search
+    """)
   void getSpecifiedTripThrowsWhenEitherReturnDirectionIsNotFound() {
-    final TripRepository tripRepository = mock(TripRepository)
     when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_INSTANT, "Country B", "B",
         TripClass.ECONOMY)).thenReturn(
         [new Trip(cityOfDeparture: "A", cityOfArrival: "B", passengerSeats: [] as Set)]
     )
     when(tripRepository.searchSpecifiedTrip("Country B", "B", ARRIVAL_INSTANT, "Country A", "A",
         TripClass.ECONOMY)).thenReturn([])
-    final TripServiceImpl tripService = createTripService(tripRepository)
 
     assertThrows(TripNotFoundException, {
       tripService.getSpecifiedTrip(tripRequest(false))
@@ -186,19 +233,29 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: A valid trip request with no duplicate
+    WHEN: Saving the trip
+    THEN: Return the mapped saved trip
+    AND: Persist the trip
+    """)
   void saveReturnsDtoMappedFromSavedTrip() {
-    final TripRepository tripRepository = mock(TripRepository)
-    final PlaneRepository planeRepository = mock(PlaneRepository)
+    final TripDto request = tripRequest()
+    final Trip trip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
+        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
+        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set,
+        plane: new Plane(id: "plane-1", numberOfRows: 1, numberOfColumns: 1))
     final Trip savedTrip = new Trip(id: "trip-1", countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set)
-    when(planeRepository.findById("plane-1")).thenReturn(Optional.of(new Plane(id: "plane-1")))
+    final TripResponseDto response = new TripResponseDto(id: "trip-1", cityOfDeparture: "A")
+    when(tripMapper.toTripEntity(request)).thenReturn(trip)
     when(tripRepository.existsMatchingTrip(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
     when(tripRepository.save(any(Trip))).thenReturn(savedTrip)
-    final TripServiceImpl tripService = createTripService(tripRepository, planeRepository)
+    when(tripMapper.toTripResponseDto(savedTrip)).thenReturn(response)
 
-    final TripResponseDto result = tripService.save(tripRequest())
+    final TripResponseDto result = tripService.save(request)
 
     assertEquals("trip-1", result.getId())
     assertEquals("A", result.getCityOfDeparture())
@@ -206,23 +263,29 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: A valid trip request and plane dimensions
+    WHEN: Saving the trip
+    THEN: Initialize all passenger seats
+    AND: Mark them available
+    """)
   void saveInitializesPassengerSeatsFromPlaneSpecification() {
-    final TripRepository tripRepository = mock(TripRepository)
-    final PlaneRepository planeRepository = mock(PlaneRepository)
-    when(planeRepository.findById("plane-1")).thenReturn(Optional.of(
-        new Plane(id: "plane-1", numberOfRows: 2, numberOfColumns: 3)))
+    final Trip trip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
+        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
+        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set,
+        plane: new Plane(id: "plane-1", numberOfRows: 2, numberOfColumns: 3))
+    when(tripMapper.toTripEntity(any(TripDto))).thenReturn(trip)
     when(tripRepository.existsMatchingTrip(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
     when(tripRepository.save(any(Trip))).thenReturn(new Trip(
         countryOfDeparture: "Country A", cityOfDeparture: "A", departureTimestamp: DEPARTURE_INSTANT,
         countryOfArrival: "Country B", cityOfArrival: "B", arrivalTimestamp: ARRIVAL_INSTANT,
         passengerSeats: [] as Set))
-    final TripServiceImpl tripService = createTripService(tripRepository, planeRepository)
     final TripDto tripDto = tripRequest()
 
     tripService.save(tripDto)
 
-    final def tripCaptor = forClass(Trip)
+    final ArgumentCaptor<Trip> tripCaptor = forClass(Trip)
     verify(tripRepository).save(tripCaptor.capture())
     final Set<PassengerSeat> seats = tripCaptor.getValue().getPassengerSeats()
     assertEquals(6, seats.size())
@@ -235,13 +298,19 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: A trip specification that already exists
+    WHEN: Saving the trip
+    THEN: Throw a trip-already-exists exception
+    AND: Do not save the trip
+    """)
   void saveThrowsWhenTripSpecificationAlreadyExists() {
-    final TripRepository tripRepository = mock(TripRepository)
-    final PlaneRepository planeRepository = mock(PlaneRepository)
-    when(planeRepository.findById("plane-1")).thenReturn(Optional.of(new Plane(id: "plane-1")))
+    when(tripMapper.toTripEntity(any(TripDto))).thenReturn(new Trip(
+        countryOfDeparture: "Country A", cityOfDeparture: "A", departureTimestamp: DEPARTURE_INSTANT,
+        countryOfArrival: "Country B", cityOfArrival: "B", tripClass: TripClass.ECONOMY,
+        plane: new Plane(id: "plane-1", numberOfRows: 1, numberOfColumns: 1)))
     when(tripRepository.existsMatchingTrip(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(true)
-    final TripServiceImpl tripService = createTripService(tripRepository, planeRepository)
 
     assertThrows(TripAlreadyExistsException, {
       tripService.save(tripRequest())
@@ -250,22 +319,32 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: An existing trip and updated fields without a duplicate
+    WHEN: Updating the trip
+    THEN: Apply the provided fields
+    AND: Return the updated trip
+    """)
   void updateAppliesProvidedFieldsAndReturnsUpdatedTrip() {
-    final TripRepository tripRepository = mock(TripRepository)
     final Trip currentTrip = new Trip(id: "trip-1", countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set)
+    final TripDto request = new TripDto(
+        countryOfDeparture: "Country A updated", cityOfDeparture: "A updated",
+        departureTimestamp: UPDATE_TIMESTAMP, countryOfArrival: "Country B updated",
+        cityOfArrival: "C", arrivalTimestamp: UPDATE_TIMESTAMP, tripClass: TripClass.BUSINESS)
+    when(tripMapper.toTripEntity(request)).thenReturn(new Trip(
+        countryOfDeparture: "Country A updated", cityOfDeparture: "A updated",
+        departureTimestamp: UPDATE_INSTANT, countryOfArrival: "Country B updated",
+        cityOfArrival: "C", arrivalTimestamp: UPDATE_INSTANT, tripClass: TripClass.BUSINESS))
     when(tripRepository.findById("trip-1")).thenReturn(Optional.of(currentTrip))
     when(tripRepository.existsMatchingTripExceptId(
         "Country A updated", "A updated", UPDATE_INSTANT, "Country B updated", "C", TripClass.BUSINESS,
         "trip-1")).thenReturn(false)
     when(tripRepository.save(any(Trip))).thenReturn(currentTrip)
-    final TripServiceImpl tripService = createTripService(tripRepository)
+    when(tripMapper.toTripResponseDto(currentTrip)).thenReturn(new TripResponseDto(cityOfArrival: "C"))
 
-    final TripResponseDto result = tripService.update("trip-1", new TripDto(
-        countryOfDeparture: "Country A updated", cityOfDeparture: "A updated",
-        departureTimestamp: UPDATE_TIMESTAMP, countryOfArrival: "Country B updated",
-        cityOfArrival: "C", arrivalTimestamp: UPDATE_TIMESTAMP, tripClass: TripClass.BUSINESS))
+    final TripResponseDto result = tripService.update("trip-1", request)
 
     assertEquals("Country A updated", currentTrip.getCountryOfDeparture())
     assertEquals("A updated", currentTrip.getCityOfDeparture())
@@ -279,15 +358,20 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: An update matching another trip
+    WHEN: Updating the trip
+    THEN: Throw a trip-already-exists exception
+    AND: Do not save the trip
+    """)
   void updateThrowsWhenTripSpecificationAlreadyExists() {
-    final TripRepository tripRepository = mock(TripRepository)
     final Trip currentTrip = new Trip(id: "trip-1", countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY)
+    when(tripMapper.toTripEntity(any(TripDto))).thenReturn(new Trip(cityOfArrival: "C"))
     when(tripRepository.findById("trip-1")).thenReturn(Optional.of(currentTrip))
     when(tripRepository.existsMatchingTripExceptId(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "C", TripClass.ECONOMY, "trip-1")).thenReturn(true)
-    final TripServiceImpl tripService = createTripService(tripRepository)
 
     assertThrows(TripAlreadyExistsException, {
       tripService.update("trip-1", new TripDto(cityOfArrival: "C"))
@@ -296,10 +380,15 @@ class TripServiceImplTest {
   }
 
   @Test
+  @DisplayName("""
+    GIVEN: The requested trip does not exist
+    WHEN: Updating the trip
+    THEN: Throw a trip-not-found exception
+    AND: Do not save the trip
+    """)
   void updateThrowsWhenTripIsNotFound() {
-    final TripRepository tripRepository = mock(TripRepository)
+    when(tripMapper.toTripEntity(any(TripDto))).thenReturn(new Trip(cityOfArrival: "C"))
     when(tripRepository.findById("missing-trip")).thenReturn(Optional.empty())
-    final TripServiceImpl tripService = createTripService(tripRepository)
 
     assertThrows(TripNotFoundException, {
       tripService.update("missing-trip", new TripDto(cityOfArrival: "C"))
@@ -307,51 +396,9 @@ class TripServiceImplTest {
     verify(tripRepository, never()).save(any(Trip))
   }
 
-  private static TripMapper createTripMapper() {
-    final ModelMapper mapper = new ModelMapper()
-    final PlaneRepository planeRepository = mock(PlaneRepository)
-    final LocationRepository locationRepository = mock(LocationRepository)
-    when(locationRepository.findByCountryAndCity(any(String), any(String)))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity(null, "A"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity(null, "B"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity("Country A", "A"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity("Country B", "B"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity(null, "A"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity(null, "B"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity("Country A", "A"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity("Country B", "B"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    return new TripMapper(mapper, new PassengerSeatMapper(mapper), planeRepository, locationRepository)
-  }
-
-  private static TripServiceImpl createTripService(final TripRepository tripRepository) {
-    return createTripService(tripRepository, mock(PlaneRepository))
-  }
-
-  private static TripServiceImpl createTripService(
-      final TripRepository tripRepository, final PlaneRepository planeRepository) {
-    final ModelMapper mapper = new ModelMapper()
-    final LocationRepository locationRepository = mock(LocationRepository)
-    when(locationRepository.findByCountryAndCity(any(String), any(String)))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity(null, "A"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity(null, "B"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity("Country A", "A"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity("Country B", "B"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    final TripMapper tripMapper = new TripMapper(
-        mapper, new PassengerSeatMapper(mapper), planeRepository, locationRepository)
-    return new TripServiceImpl(tripRepository, tripMapper, new PageableResponseMapper())
+  private static TripDto tripRequest(final boolean oneway = true) {
+    return new TripDto(countryOfDeparture: "Country A", cityOfDeparture: "A",
+        departureTimestamp: DEPARTURE_TIMESTAMP, countryOfArrival: "Country B", cityOfArrival: "B",
+        arrivalTimestamp: ARRIVAL_TIMESTAMP, tripClass: TripClass.ECONOMY, isOneway: oneway, planeId: "plane-1")
   }
 }
