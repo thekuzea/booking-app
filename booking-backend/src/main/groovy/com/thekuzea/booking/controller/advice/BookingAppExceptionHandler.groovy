@@ -1,5 +1,6 @@
 package com.thekuzea.booking.controller.advice
 
+import io.github.resilience4j.ratelimiter.RequestNotPermitted
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.AuthenticationException
@@ -23,6 +24,12 @@ import com.thekuzea.booking.model.exception.TripNotFoundException
 class BookingAppExceptionHandler {
 
   private static final String SOURCE = "BookingApplication"
+
+  @ExceptionHandler(RequestNotPermitted)
+  ResponseEntity<ErrorDto> handleRequestNotPermitted(final RequestNotPermitted e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "TOO_MANY_REQUESTS", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(errorDto)
+  }
 
   @ExceptionHandler(MethodArgumentNotValidException)
   ResponseEntity<ErrorsDto> handleMethodArgumentNotValidException(final MethodArgumentNotValidException e) {

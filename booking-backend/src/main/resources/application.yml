@@ -5,6 +5,22 @@ spring:
     mongodb:
       uri: ${SPRING_DATA_MONGODB_URI:mongodb://localhost:27017/bookingdb?replicaSet=rs0&directConnection=true}
 
+resilience4j:
+  ratelimiter:
+    instances:
+      default-ratelimiter:
+        limitForPeriod: ${GLOBAL_RATELIMITER_LIMIT_FOR_PERIOD:250}
+        limitRefreshPeriod: ${GLOBAL_RATELIMITER_LIMIT_REFRESH_PERIOD:1s}
+        timeoutDuration: ${GLOBAL_RATELIMITER_TIMEOUT_DURATION:0s}
+      authentication-ratelimiter:
+        limitForPeriod: ${AUTHENTICATION_RATELIMITER_LIMIT_FOR_PERIOD:1000}
+        limitRefreshPeriod: ${AUTHENTICATION_RATELIMITER_LIMIT_REFRESH_PERIOD:1s}
+        timeoutDuration: ${AUTHENTICATION_RATELIMITER_TIMEOUT_DURATION:0s}
+      profile-ratelimiter:
+        limitForPeriod: ${PROFILE_RATELIMITER_LIMIT_FOR_PERIOD:250}
+        limitRefreshPeriod: ${PROFILE_RATELIMITER_LIMIT_REFRESH_PERIOD:1m}
+        timeoutDuration: ${PROFILE_RATELIMITER_TIMEOUT_DURATION:0s}
+
 booking:
   security:
     jwt:

@@ -1,6 +1,7 @@
 package com.thekuzea.booking.controller
 
 import groovy.transform.TupleConstructor
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.validation.annotation.Validated
@@ -15,6 +16,7 @@ import com.thekuzea.booking.service.ProfileService
 
 @RestController
 @RequestMapping("/profiles")
+@RateLimiter(name = "profile-ratelimiter")
 @TupleConstructor(includeFields = true, defaults = false)
 class ProfileController {
 

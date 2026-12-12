@@ -1,6 +1,7 @@
 package com.thekuzea.booking.controller
 
 import groovy.transform.TupleConstructor
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -13,6 +14,7 @@ import com.thekuzea.booking.service.AuthenticationService
 
 @RestController
 @RequestMapping("/tokens")
+@RateLimiter(name = "authentication-ratelimiter")
 @TupleConstructor(includeFields = true, defaults = false)
 class AuthenticationController {
 

@@ -1,6 +1,7 @@
 package com.thekuzea.booking.controller
 
 import groovy.transform.TupleConstructor
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter
 import org.springframework.data.domain.Page
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -22,6 +23,7 @@ import com.thekuzea.booking.service.TripService
 
 @RestController
 @RequestMapping("/trips")
+@RateLimiter(name = "default-ratelimiter")
 @TupleConstructor(includeFields = true, defaults = false)
 class TripController {
 
