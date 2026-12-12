@@ -1,10 +1,9 @@
 package com.thekuzea.booking.controller
 
 import org.junit.jupiter.api.Test
-import org.springframework.data.domain.PageImpl
-import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 
+import com.thekuzea.booking.model.dto.PageableResponseDto
 import com.thekuzea.booking.model.dto.PlaneDto
 import com.thekuzea.booking.model.dto.PlaneResponseDto
 import com.thekuzea.booking.service.PlaneService
@@ -20,7 +19,8 @@ class PlaneControllerTest {
   @Test
   void getAllReturnsPageFromServiceUsingOffsetAndSize() {
     final PlaneService planeService = mock(PlaneService)
-    final def page = new PageImpl<PlaneResponseDto>([], PageRequest.of(1, 5), 0)
+    final PageableResponseDto<PlaneResponseDto> page = new PageableResponseDto<>(
+        offset: 1, size: 5, totalItems: 0, content: [])
     when(planeService.getAll(1, 5)).thenReturn(page)
     final PlaneController planeController = new PlaneController(planeService)
 

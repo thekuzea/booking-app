@@ -1,16 +1,18 @@
 package com.thekuzea.booking.service.impl
 
-import groovy.transform.TupleConstructor
 import groovy.transform.CompileStatic
+import groovy.transform.TupleConstructor
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
+import com.thekuzea.booking.model.dto.PageableResponseDto
 import com.thekuzea.booking.model.dto.PlaneDto
 import com.thekuzea.booking.model.dto.PlaneResponseDto
 import com.thekuzea.booking.model.entity.Plane
 import com.thekuzea.booking.model.exception.PlaneAlreadyExistsException
+import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.model.mapper.PlaneMapper
 import com.thekuzea.booking.repository.PlaneRepository
 import com.thekuzea.booking.service.PlaneService
@@ -25,11 +27,15 @@ class PlaneServiceImpl implements PlaneService {
 
   private final PlaneMapper planeMapper
 
+  private final PageableResponseMapper pageableResponseMapper
+
   @Override
-  Page<PlaneResponseDto> getAll(final int offset, final int size) {
+  PageableResponseDto<PlaneResponseDto> getAll(final int offset, final int size) {
     final PageRequest pageable = PageRequest.of(offset, size)
-    return planeRepository.findAll(pageable)
+    final Page<PlaneResponseDto> page = planeRepository.findAll(pageable)
         .map { Plane plane -> planeMapper.toPlaneResponseDto(plane) }
+
+    return pageableResponseMapper.toPageableResponseDto(page)
   }
 
   @Override

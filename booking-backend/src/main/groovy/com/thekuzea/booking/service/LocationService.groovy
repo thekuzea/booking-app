@@ -1,10 +1,9 @@
 package com.thekuzea.booking.service
 
-import org.springframework.data.domain.Page
-
 import com.thekuzea.booking.model.dto.LocationResponseDto
+import com.thekuzea.booking.model.dto.PageableResponseDto
 
 interface LocationService {
 
-  Page<LocationResponseDto> getAll(int offset, int size)
+  PageableResponseDto<LocationResponseDto> getAll(int offset, int size)
 }

@@ -7,8 +7,10 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 import com.thekuzea.booking.model.dto.LocationResponseDto
+import com.thekuzea.booking.model.dto.PageableResponseDto
 import com.thekuzea.booking.model.entity.Location
 import com.thekuzea.booking.model.mapper.LocationMapper
+import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.repository.LocationRepository
 import com.thekuzea.booking.service.LocationService
 
@@ -21,10 +23,14 @@ class LocationServiceImpl implements LocationService {
 
   private final LocationMapper locationMapper
 
+  private final PageableResponseMapper pageableResponseMapper
+
   @Override
-  Page<LocationResponseDto> getAll(final int offset, final int size) {
+  PageableResponseDto<LocationResponseDto> getAll(final int offset, final int size) {
     final PageRequest pageable = PageRequest.of(offset, size)
-    return locationRepository.findAll(pageable)
+    final Page<LocationResponseDto> page = locationRepository.findAll(pageable)
         .map { Location location -> locationMapper.toLocationResponseDto(location) }
+
+    return pageableResponseMapper.toPageableResponseDto(page)
   }
 }

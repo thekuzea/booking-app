@@ -19,6 +19,7 @@ import com.thekuzea.booking.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
 import com.thekuzea.booking.model.exception.TripNotFoundException
+import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.model.mapper.TripMapper
 import com.thekuzea.booking.model.mapper.PassengerSeatMapper
 import com.thekuzea.booking.repository.PlaneRepository
@@ -80,7 +81,9 @@ class TripServiceImplTest {
 
     final def trips = tripService.getAll(2, 5)
 
-    assertEquals(0, trips.getTotalElements())
+    assertEquals(0, trips.getTotalItems())
+    assertEquals(2, trips.getOffset())
+    assertEquals(5, trips.getSize())
     verify(tripRepository).findAll(pageable)
   }
 
@@ -349,6 +352,6 @@ class TripServiceImplTest {
         .thenReturn(Optional.of(new Location(timezone: "UTC")))
     final TripMapper tripMapper = new TripMapper(
         mapper, new PassengerSeatMapper(mapper), planeRepository, locationRepository)
-    return new TripServiceImpl(tripRepository, tripMapper)
+    return new TripServiceImpl(tripRepository, tripMapper, new PageableResponseMapper())
   }
 }

@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
+import com.thekuzea.booking.model.dto.PageableResponseDto
 import com.thekuzea.booking.model.dto.TripBookProfileDto
 import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.dto.TripResponseDto
@@ -18,6 +19,7 @@ import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
 import com.thekuzea.booking.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.model.exception.TripNotFoundException
+import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.model.mapper.TripMapper
 import com.thekuzea.booking.repository.TripRepository
 import com.thekuzea.booking.service.TripService
@@ -32,11 +34,15 @@ class TripServiceImpl implements TripService {
 
   private final TripMapper tripMapper
 
+  private final PageableResponseMapper pageableResponseMapper
+
   @Override
-  Page<TripResponseDto> getAll(final int offset, final int size) {
+  PageableResponseDto<TripResponseDto> getAll(final int offset, final int size) {
     final PageRequest pageable = PageRequest.of(offset, size)
-    return tripRepository.findAll(pageable)
+    final Page<TripResponseDto> page = tripRepository.findAll(pageable)
         .map { Trip trip -> tripMapper.toTripResponseDto(trip) }
+
+    return pageableResponseMapper.toPageableResponseDto(page)
   }
 
   @Override
