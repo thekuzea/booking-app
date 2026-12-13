@@ -1,11 +1,144 @@
-### Mongo DB Setup
+# Air Booking
 
-Start MongoDB container with help of command:
-```shell
-docker run -d --name mongo-rs -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+Air Booking is a REST backend for managing air-trip inventory and passenger seat
+reservations. This overview focuses on the `booking-backend` and `booking-db`
+modules.
+
+## Application scope
+
+The backend supports:
+
+- Registering traveler profiles and issuing JWT access tokens.
+- Browsing a location catalog and plane inventory.
+- Creating and updating trips, and searching for one-way or round-trip options.
+- Generating a trip's seats from its assigned plane and booking an available
+  seat for a profile.
+- Paginated listings for locations, planes, and trips.
+
+The implemented booking flow covers assigning a seat to a profile. Payments,
+ticketing, check-in, and cancellations are outside the current backend
+functionality.
+
+## Architecture
+
+The repository is a Gradle multi-project build. The relevant modules are:
+
+| Module | Responsibility |
+| --- | --- |
+| `booking-backend` | Groovy / Spring Boot REST API, business logic, security, and MongoDB access. |
+| `booking-db` | Liquibase changelog and MongoDB database updates. |
+
+Within `booking-backend`, HTTP controllers delegate to services; services
+implement application rules and use Spring Data MongoDB repositories for
+persistence. DTOs define API input/output, and mappers translate between DTOs
+and MongoDB documents. Shared configuration provides JWT authentication,
+MongoDB transactions, request rate limits, and centralized API error handling.
+
+Typical request flow:
+
+```text
+HTTP client -> Controller -> Service -> MongoDB Repository -> MongoDB
+                  |             |
+                  +--- DTOs / mappers
 ```
 
-Once container is launched, execute command to initiate replica:
+### Persisted data
+
+The backend maps these MongoDB collections:
+
+| Collection | Stored data |
+| --- | --- |
+| `profiles` | Profile details, username, role, and BCrypt-encoded password. |
+| `planes` | Plane name and seat-layout dimensions. |
+| `trips` | Route, departure/arrival times, trip class, plane reference, and passenger seats. |
+| `locations` | Country, city, and IANA timezone. |
+
+Passenger seats are embedded in a trip document. They are initialized from the
+assigned plane's row and column dimensions; booking updates the selected seat's
+availability and records the profile username. The plane itself is stored as a
+MongoDB document reference.
+
+`booking-db` currently has one Liquibase changeset: it creates the `locations`
+collection and seeds the location catalog. The other backend collections are
+modeled by Spring Data; they are not currently created or seeded by a Liquibase
+changeset.
+
+## API capabilities
+
+All routes are rooted at `/`. Endpoints other than profile registration and
+token generation require a valid bearer token.
+
+| Method and path | Capability |
+| --- | --- |
+| `POST /profiles/registration` | Register a profile. |
+| `POST /tokens/generate-token` | Authenticate a profile and return an access token. |
+| `GET /locations` | List locations. |
+| `GET /planes` | List planes. |
+| `POST /planes` | Add a plane. |
+| `GET /trips` | List trips. |
+| `POST /trips/specified` | Search for one-way or round-trip options. |
+| `POST /trips` | Create a trip and initialize its seats. |
+| `PUT /trips/{id}` | Update the supplied trip fields. |
+| `POST /trips/book-for-profile` | Assign an available seat on a trip to a profile. |
+
+List endpoints accept `offset` and `size` query parameters (defaults: `0` and
+`25`). `offset` is interpreted as the zero-based page number. The trip search
+matches route, departure time, and trip class; round-trip search also looks for
+the reverse route at the requested return time.
+
+## Security and operational behavior
+
+- Authentication is stateless. Include the issued JWT in the HTTP
+  `Authorization` request header.
+- Passwords are encoded with BCrypt. Access tokens are signed JWTs and are
+  configured to expire after five hours.
+- The default profile role is assigned at registration. The current HTTP
+  security configuration requires authentication for protected routes but does
+  not define separate role-based permissions per route.
+- Rate limiting is enabled for general API routes, authentication, and profile
+  registration. Limits and refresh periods can be configured through the
+  `GLOBAL_RATELIMITER_*`, `AUTHENTICATION_RATELIMITER_*`, and
+  `PROFILE_RATELIMITER_*` environment variables.
+- Validation and application errors are returned as structured error responses;
+  rate-limit rejections return HTTP `429`.
+- MongoDB transaction support is configured. Use a replica set for local or
+  deployed MongoDB instances where transactional operations are used.
+- CORS currently allows `http://localhost:8085`.
+
+## Local development
+
+Requirements: Java 21, the Gradle wrapper, and MongoDB 7 configured as a replica
+set.
+
+Start a local MongoDB replica-set instance:
+
 ```shell
+docker run -d --name mongo-rs -p 27017:27017 mongo:7 --replSet rs0 --bind_ip_all
 docker exec mongo-rs mongosh --eval "rs.initiate()"
+```
+
+The default MongoDB URI is
+`mongodb://localhost:27017/bookingdb?replicaSet=rs0&directConnection=true`.
+Set `SPRING_DATA_MONGODB_URI` to use another URI. Apply the database changelog
+with:
+
+```shell
+./gradlew :booking-db:update
+```
+
+Run the backend with:
+
+```shell
+./gradlew :booking-backend:bootRun
+```
+
+Configure `JWT_SECRET` with a suitable Base64-encoded signing key before
+starting the backend; the application fails to start if the JWT secret is
+missing or invalid. `JWT_ISSUER` can override the default issuer
+(`http://localhost:8080`).
+
+Run backend unit and contract tests with:
+
+```shell
+./gradlew :booking-backend:test :booking-backend:contractTest
 ```
