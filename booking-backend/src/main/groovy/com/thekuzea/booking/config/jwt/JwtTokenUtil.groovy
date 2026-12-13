@@ -1,10 +1,12 @@
 package com.thekuzea.booking.config.jwt
 
+import groovy.util.logging.Slf4j
+
 import com.thekuzea.booking.config.jwt.props.JwtProperties
 import com.thekuzea.booking.model.constant.DefaultProfileConstants
 import io.jsonwebtoken.Claims
+import io.jsonwebtoken.JwtException
 import io.jsonwebtoken.Jwts
-import io.jsonwebtoken.SignatureAlgorithm
 import io.jsonwebtoken.io.Decoders
 import io.jsonwebtoken.security.Keys
 import org.springframework.security.core.userdetails.UserDetails
@@ -15,66 +17,73 @@ import javax.crypto.SecretKey
 
 import com.thekuzea.booking.model.dto.LoginUserDto
 
+@Slf4j
 @Component
 class JwtTokenUtil {
 
   private final JwtProperties jwtProperties
   private final SecretKey signingKey
 
-  JwtTokenUtil(JwtProperties jwtProperties) {
+  JwtTokenUtil(final JwtProperties jwtProperties) {
     this.jwtProperties = jwtProperties
 
-    if (!jwtProperties.secret?.trim()) {
+    if (!jwtProperties.getSecret()?.trim()) {
       throw new IllegalStateException("booking.security.jwt.secret must be configured")
     }
 
-    this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtProperties.secret))
+    this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtProperties.getSecret()))
   }
 
-  String getUsernameFromToken(String token) {
+  String getUsernameFromToken(final String token) {
     return getClaimFromToken(token, { obj -> obj.getSubject() })
   }
 
-  <T> T getClaimFromToken(String token, Function<Claims, T> claimsResolver) {
+  <T> T getClaimFromToken(final String token, final Function<Claims, T> claimsResolver) {
     final Claims claims = getAllClaimsFromToken(token)
     return claimsResolver.apply(claims)
   }
 
-  private Claims getAllClaimsFromToken(String token) {
+  private Claims getAllClaimsFromToken(final String token) {
     return Jwts.parser()
         .verifyWith(signingKey)
-        .requireIssuer(jwtProperties.issuer)
+        .requireIssuer(jwtProperties.getIssuer())
         .build()
         .parseSignedClaims(token)
         .getPayload()
   }
 
-  boolean validateToken(String token, UserDetails userDetails) {
-    final Claims claims = getAllClaimsFromToken(token)
+  boolean validateToken(final String token, final UserDetails userDetails) {
+    final Claims claims
+    try {
+      claims = getAllClaimsFromToken(token)
+    } catch (JwtException e) {
+      log.debug("Token validation failure", e)
+      return false
+    }
 
     return claims.getSubject() == userDetails.getUsername() &&
         claims.getExpiration().after(new Date())
   }
 
-  String generateToken(LoginUserDto loginUserDto) {
+  String generateToken(final LoginUserDto loginUserDto) {
     return doGenerateToken(loginUserDto.getUsername())
   }
 
-  private String doGenerateToken(String subject) {
-    Map<String, Object> claims = [
+  private String doGenerateToken(final String subject) {
+    final Map<String, Object> claims = [
         scopes: [DefaultProfileConstants.DEFAULT_PROFILE_ROLE]
     ]
 
-    Date issuedAt = new Date()
-    Date expiration = new Date(issuedAt.getTime() + jwtProperties.accessTokenValiditySeconds * 1000L)
+    final Date issuedAt = new Date()
+    final Date expiration = new Date(issuedAt.getTime() + jwtProperties.getAccessTokenValiditySeconds() * 1000L)
 
     return Jwts.builder()
         .claims(claims)
         .subject(subject)
-        .issuer(jwtProperties.issuer)
+        .issuer(jwtProperties.getIssuer())
         .issuedAt(issuedAt)
         .expiration(expiration)
-        .signWith(signingKey, SignatureAlgorithm.HS256)
+        .signWith(signingKey, Jwts.SIG.HS256)
         .compact()
   }
 }
