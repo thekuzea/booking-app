@@ -1,23 +1,30 @@
 import { Injectable } from '@angular/core';
 
 const TOKEN_KEY = 'AuthToken';
+const USERNAME_KEY = 'AuthUsername';
 
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class TokenStorage {
-
-  constructor() { }
-
-  signOut() {
+  signOut(): void {
     window.sessionStorage.removeItem(TOKEN_KEY);
-    window.sessionStorage.clear();
+    window.sessionStorage.removeItem(USERNAME_KEY);
   }
 
-  public saveToken(token: string) {
+  saveToken(token: string, username: string): void {
     window.sessionStorage.removeItem(TOKEN_KEY);
-    window.sessionStorage.setItem(TOKEN_KEY,  token);
+    window.sessionStorage.setItem(TOKEN_KEY, token);
+    window.sessionStorage.setItem(USERNAME_KEY, username);
   }
 
-  public getToken(): string | null {
-    return sessionStorage.getItem(TOKEN_KEY);
+  getToken(): string | null {
+    return window.sessionStorage.getItem(TOKEN_KEY);
+  }
+
+  getUsername(): string | null {
+    return window.sessionStorage.getItem(USERNAME_KEY);
+  }
+
+  isAuthenticated(): boolean {
+    return this.getToken() !== null;
   }
 }

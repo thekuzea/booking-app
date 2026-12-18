@@ -1,30 +1,37 @@
-import {HttpClient} from "@angular/common/http";
-import {Observable} from "rxjs";
-import {Trip} from "../models/trip.model";
-import {Injectable} from "@angular/core";
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import {
+  Trip,
+  TripBookingRequest,
+  TripRequest,
+  TripSearchResults
+} from '../models/trip.model';
+import { PageableResponse } from "../models/pageable-response.model";
 
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class TripService {
+  private readonly http = inject(HttpClient);
 
-  private static API_URL = "http://localhost:8080";
-  private static SERVICE_URL: string = TripService.API_URL + "/trips/";
-
-  constructor(private http: HttpClient) {
+  public findAll(offset = 0, size = 25): Observable<PageableResponse<Trip>> {
+    const params = new HttpParams().set('offset', offset).set('size', size);
+    return this.http.get<PageableResponse<Trip>>(`${environment.apiUrl}/trips`, { params });
   }
 
-  public findAll(): Observable<Trip[]> {
-    return this.http.get<Trip[]>(TripService.SERVICE_URL);
+  public getSpecified(trip: TripRequest): Observable<TripSearchResults> {
+    return this.http.post<TripSearchResults>(`${environment.apiUrl}/trips/specified`, trip);
   }
 
-  public getSpecified(trip: Trip): Observable<any> {
-    return this.http.post<any>(TripService.SERVICE_URL + "specified", trip)
+  public save(trip: TripRequest): Observable<Trip> {
+    return this.http.post<Trip>(`${environment.apiUrl}/trips`, trip);
   }
 
-  public save(trip: Trip): Observable<Trip> {
-    return this.http.post<Trip>(TripService.SERVICE_URL, trip)
+  public update(id: string, trip: TripRequest): Observable<Trip> {
+    return this.http.put<Trip>(`${environment.apiUrl}/trips/${encodeURIComponent(id)}`, trip);
   }
 
-  public update(trip: Trip): Observable<Trip> {
-    return this.http.put<Trip>(TripService.SERVICE_URL + trip.id, trip);
+  public bookForProfile(booking: TripBookingRequest): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/trips/book-for-profile`, booking);
   }
 }

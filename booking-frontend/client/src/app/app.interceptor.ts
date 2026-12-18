@@ -1,37 +1,23 @@
-import { Injectable } from '@angular/core';
-import {
-  HttpInterceptor, HttpRequest, HttpHandler, HttpEvent, HttpErrorResponse
-} from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { tap } from 'rxjs';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
 import { TokenStorage } from './shared/services/token.storage';
 
-const TOKEN_HEADER_KEY = 'Authorization';
+export const authInterceptor: HttpInterceptorFn = (request, next) => {
+  const tokenStorage = inject(TokenStorage);
+  const router = inject(Router);
+  const token = tokenStorage.getToken();
+  const authenticatedRequest = token
+    ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
+    : request;
 
-@Injectable()
-export class Interceptor implements HttpInterceptor {
-
-  constructor(private token: TokenStorage, private router: Router) {
-  }
-
-  intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    let authReq = req;
-
-    if (this.token.getToken() != null) {
-      authReq = req.clone({ headers: req.headers.set(TOKEN_HEADER_KEY, 'Bearer ' + this.token.getToken()) });
-    }
-
-    return next.handle(authReq).pipe(tap({
-      error: (err: HttpErrorResponse) => {
-        if (err instanceof HttpErrorResponse) {
-          console.log(err);
-          console.log('req url :: ' + req.url);
-          if (err.status === 401) {
-            this.router.navigate(['/login']);
-          }
-        }
+  return next(authenticatedRequest).pipe(
+    catchError((error: HttpErrorResponse) => {
+      if (error.status === 401 && !request.url.endsWith('/tokens/generate-token')) {
+        void router.navigate(['/login']);
       }
-    }));
-  }
-}
+      return throwError(() => error);
+    })
+  );
+};

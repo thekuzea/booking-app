@@ -1,26 +1,20 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from "@angular/common/http";
-import { Observable } from "rxjs";
-import { TokenStorage } from './token.storage';
-import { Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
-@Injectable()
+export interface AuthTokenResponse {
+  token: string;
+}
+
+@Injectable({ providedIn: 'root' })
 export class AuthenticationService {
+  private readonly http = inject(HttpClient);
 
-  private static API_URL = "http://localhost:8080";
-
-  constructor(private http: HttpClient, private tokenStorage: TokenStorage, private router: Router) {
+  public attemptAuth(username: string, password: string): Observable<AuthTokenResponse> {
+    return this.http.post<AuthTokenResponse>(`${environment.apiUrl}/tokens/generate-token`, {
+      username,
+      password
+    });
   }
-
-  public attemptAuth(username: string, password: string): Observable<any> {
-    const credentials = { username: username, password: password };
-    console.log('attempAuth ::');
-    return this.http.post(AuthenticationService.API_URL + '/tokens/generate-token', credentials);
-  }
-
-  public logOut(): void {
-    this.tokenStorage.signOut();
-    this.router.navigate(['/login']);
-  }
-
 }

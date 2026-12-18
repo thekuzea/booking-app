@@ -1,11 +1,8 @@
-import {Component, OnInit} from '@angular/core';
-import {TripService} from "../../shared/services/trip.service";
-import {Trip} from "../../shared/models/trip.model";
-import {ActivatedRoute, Router} from "@angular/router";
-import { filter } from "rxjs";
-import {DataService} from "../../shared/services/data.service";
-import {AppComponent} from "../../app.component";
-import {Profile} from "../../shared/models/profile.model";
+import { Component, inject, OnInit } from '@angular/core';
+import { PassengerSeat, Trip } from '../../shared/models/trip.model';
+import { TokenStorage } from '../../shared/services/token.storage';
+import { TripService } from '../../shared/services/trip.service';
+import { apiErrorMessage } from '../../shared/utils/api-error';
 
 @Component({
   standalone: false,
@@ -14,52 +11,82 @@ import {Profile} from "../../shared/models/profile.model";
   styleUrls: ['./trip-list.component.css']
 })
 export class TripListComponent implements OnInit {
+  private readonly tripService = inject(TripService);
+  private readonly tokenStorage = inject(TokenStorage);
+  readonly pageSize = 25;
+  trips: Trip[] = [];
+  offset = 0;
+  totalItems = 0;
+  errorMessage = '';
+  infoMessage = '';
+  loading = false;
+  bookingSeat: string | null = null;
 
-  public tripList: Trip[];
-  public doubledTripList: Trip[][];
-  public sharedTrip: Trip;
-
-  constructor(private tripService: TripService, private dataService: DataService,
-              private router: Router, private route: ActivatedRoute) { }
-
-  ngOnInit() {
-    this.route.queryParams.pipe(
-      filter(params => params.search)
-    )
-      .subscribe(params => {
-        if (params.search === "true") {
-
-          this.dataService.currentValue
-            .subscribe(value => {
-              this.sharedTrip = value;
-            });
-
-          this.tripService.getSpecified(this.sharedTrip)
-            .subscribe(response => {
-              if (this.sharedTrip.isOneway) {
-                this.tripList = response;
-              } else {
-                this.doubledTripList = response;
-              }
-            });
-        } else {
-          this.tripService.findAll()
-            .subscribe(data => {
-              this.tripList = data;
-            });
-        }
-      });
+  get totalPages(): number {
+    return this.totalItems ? Math.ceil(this.totalItems / this.pageSize) : 1;
   }
 
-  bookTrip(trip: Trip) {
-    // trip.passengers.set(1, AppComponent.LOGGED_IN_USER);
+  ngOnInit(): void {
+    this.loadPage();
+  }
 
-    this.tripService.update(trip)
-      .subscribe(data => {
-          this.router.navigate(['trip-list'], {queryParams: {search: false}})
-        },
-        err => {
-          console.log("Unable to book trip");
-        });
+  loadPage(offset = this.offset): void {
+    this.loading = true;
+    this.errorMessage = '';
+    this.tripService.findAll(offset, this.pageSize).subscribe({
+      next: response => {
+        this.trips = response.content;
+        this.offset = response.offset;
+        this.totalItems = response.totalItems;
+        this.loading = false;
+      },
+      error: error => {
+        this.errorMessage = apiErrorMessage(error, 'Unable to load trips.');
+        this.loading = false;
+      }
+    });
+  }
+
+  previousPage(): void {
+    if (this.offset > 0) {
+      this.loadPage(this.offset - 1);
+    }
+  }
+
+  nextPage(): void {
+    if ((this.offset + 1) * this.pageSize < this.totalItems) {
+      this.loadPage(this.offset + 1);
+    }
+  }
+
+  hasAvailableSeats(trip: Trip): boolean {
+    return trip.passengers.some(seat => seat.isAvailable);
+  }
+
+  bookSeat(trip: Trip, seat: PassengerSeat): void {
+    const username = this.tokenStorage.getUsername();
+    if (!username || !seat.isAvailable || this.bookingSeat) {
+      return;
+    }
+
+    this.errorMessage = '';
+    this.infoMessage = '';
+    this.bookingSeat = `${trip.id}-${seat.column}${seat.row}`;
+    this.tripService.bookForProfile({
+      tripId: trip.id,
+      profileId: username,
+      column: seat.column,
+      row: seat.row
+    }).subscribe({
+      next: () => {
+        this.bookingSeat = null;
+        this.infoMessage = `Seat ${seat.column}${seat.row} booked successfully.`;
+        this.loadPage();
+      },
+      error: error => {
+        this.errorMessage = apiErrorMessage(error, 'Unable to book this seat.');
+        this.bookingSeat = null;
+      }
+    });
   }
 }

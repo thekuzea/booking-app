@@ -1,18 +1,14 @@
-import {Injectable} from '@angular/core';
-import {HttpClient} from "@angular/common/http";
-import {Observable} from "rxjs";
-import {Profile} from "../models/profile.model";
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { Profile, ProfileRegistration } from '../models/profile.model';
 
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class ProfileService {
+  private readonly http = inject(HttpClient);
 
-  private static API_URL = "http://localhost:8080";
-  private static SERVICE_URL: string = ProfileService.API_URL + "/profiles";
-
-  constructor(private http: HttpClient) {
-  }
-
-  public save(profile: Profile): Observable<Profile> {
-    return this.http.post<Profile>(ProfileService.SERVICE_URL + "/registration", profile)
+  public save(profile: ProfileRegistration): Observable<Profile> {
+    return this.http.post<Profile>(`${environment.apiUrl}/profiles/registration`, profile);
   }
 }

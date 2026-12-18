@@ -1,11 +1,13 @@
-import {Component, OnInit} from '@angular/core';
-import {FormControl, FormGroup} from "@angular/forms";
-import {Trip} from "../../shared/models/trip.model";
-import {TripService} from "../../shared/services/trip.service";
-import {Router} from "@angular/router";
-import {AppComponent} from "../../app.component";
-import {PlaneService} from "../../shared/services/plane.service";
-import {Plane} from "../../shared/models/plane.model";
+import { Component, inject, OnInit } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { Location, TripRequest } from '../../shared/models/trip.model';
+import { LocationService } from '../../shared/services/location.service';
+import { PlaneService } from '../../shared/services/plane.service';
+import { TripService } from '../../shared/services/trip.service';
+import { apiErrorMessage } from '../../shared/utils/api-error';
+import { localDateTimeInZoneToIso } from '../../shared/utils/date-time';
 
 @Component({
   standalone: false,
@@ -14,39 +16,98 @@ import {Plane} from "../../shared/models/plane.model";
   styleUrls: ['./add-trip.component.css']
 })
 export class AddTripComponent implements OnInit {
+  private readonly tripService = inject(TripService);
+  private readonly planeService = inject(PlaneService);
+  private readonly locationService = inject(LocationService);
+  private readonly router = inject(Router);
+  private readonly formBuilder = inject(FormBuilder);
+  locations: Location[] = [];
+  planes: import('../../shared/models/plane.model').Plane[] = [];
+  errorMessage = '';
+  loading = true;
+  submitting = false;
 
-  public trip: Trip = new Trip();
-  public planeList: Plane[];
-  public addTripForm: FormGroup;
-  public airportList = AppComponent.AIRPORTS;
+  readonly tripForm = this.formBuilder.nonNullable.group({
+    departureLocationId: ['', Validators.required],
+    arrivalLocationId: ['', Validators.required],
+    departureTimestamp: ['', Validators.required],
+    arrivalTimestamp: ['', Validators.required],
+    tripClass: ['ECONOMY' as 'ECONOMY' | 'BUSINESS', Validators.required],
+    planeId: ['', Validators.required]
+  });
 
-  constructor(private tripService: TripService, private planeService: PlaneService,
-              private router: Router) {
-  }
-
-  ngOnInit() {
-    this.addTripForm = new FormGroup({
-      placeOfDeparture: new FormControl(),
-      placeOfArrival: new FormControl(),
-      tripClass: new FormControl(),
-      departureDate: new FormControl(),
-      plane: new FormControl()
+  ngOnInit(): void {
+    forkJoin({
+      locations: this.locationService.findAllItems(),
+      planes: this.planeService.findAllItems()
+    }).subscribe({
+      next: ({ locations, planes }) => {
+        this.locations = locations;
+        this.planes = planes;
+        this.loading = false;
+        if (!this.locations.length) {
+          this.errorMessage = 'No locations are available. Load locations before creating a trip.';
+        } else if (!this.planes.length) {
+          this.errorMessage = 'Add a plane before creating a trip.';
+        }
+      },
+      error: error => {
+        this.errorMessage = apiErrorMessage(error, 'Unable to load locations and planes.');
+        this.loading = false;
+      }
     });
-
-    this.planeService.findAll()
-      .subscribe(response => {
-        this.planeList = response;
-      })
   }
 
-  public submit(): void {
-    this.trip.placeOfDeparture = this.addTripForm.controls['placeOfDeparture'].value;
-    this.trip.placeOfArrival = this.addTripForm.controls['placeOfArrival'].value;
-    this.trip.tripClass = this.addTripForm.controls['tripClass'].value;
-    this.trip.departureDate = this.addTripForm.controls['departureDate'].value;
-    this.trip.plane = this.addTripForm.controls['plane'].value;
+  submit(): void {
+    if (this.tripForm.invalid || this.submitting) {
+      this.tripForm.markAllAsTouched();
+      return;
+    }
 
-    this.tripService.save(this.trip).subscribe();
-    this.router.navigate(['/trip-list'], {queryParams: {search: 'false'}});
+    const form = this.tripForm.getRawValue();
+    const departureLocation = this.locations.find(location => location.id === form.departureLocationId);
+    const arrivalLocation = this.locations.find(location => location.id === form.arrivalLocationId);
+    if (!departureLocation || !arrivalLocation) {
+      this.errorMessage = 'Choose valid departure and arrival locations.';
+      return;
+    }
+    if (departureLocation.id === arrivalLocation.id) {
+      this.errorMessage = 'Departure and arrival locations must be different.';
+      return;
+    }
+
+    const departureTimestamp = localDateTimeInZoneToIso(
+      form.departureTimestamp, departureLocation.timezone
+    );
+    const arrivalTimestamp = localDateTimeInZoneToIso(form.arrivalTimestamp, arrivalLocation.timezone);
+    if (Date.parse(arrivalTimestamp) <= Date.parse(departureTimestamp)) {
+      this.errorMessage = 'Arrival time must be after departure time.';
+      return;
+    }
+
+    const request: TripRequest = {
+      countryOfDeparture: departureLocation.country,
+      cityOfDeparture: departureLocation.city,
+      departureTimestamp,
+      countryOfArrival: arrivalLocation.country,
+      cityOfArrival: arrivalLocation.city,
+      arrivalTimestamp,
+      isOneway: true,
+      tripClass: form.tripClass,
+      planeId: form.planeId
+    };
+
+    this.errorMessage = '';
+    this.submitting = true;
+    this.tripService.save(request).subscribe({
+      next: () => {
+        this.submitting = false;
+        void this.router.navigate(['/trip-list']);
+      },
+      error: error => {
+        this.errorMessage = apiErrorMessage(error, 'Unable to create this trip.');
+        this.submitting = false;
+      }
+    });
   }
 }

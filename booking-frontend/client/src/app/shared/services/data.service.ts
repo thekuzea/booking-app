@@ -1,15 +1,13 @@
-import {Injectable} from "@angular/core";
-import {BehaviorSubject} from "rxjs";
-import {Trip} from "../models/trip.model";
+import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
+import { TripRequest } from '../models/trip.model';
 
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class DataService {
+  private readonly value = new BehaviorSubject<TripRequest | null>(null);
+  readonly currentValue = this.value.asObservable();
 
-  private value = new BehaviorSubject(new Trip());
-  currentValue = this.value.asObservable();
-
-  changeValue(trip: Trip) {
+  changeValue(trip: TripRequest): void {
     this.value.next(trip);
   }
-
 }

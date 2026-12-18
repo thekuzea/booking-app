@@ -1,5 +1,10 @@
-<div class="trip-form">
-  <mat-card>
-    {{ welcomeMessage }}
-  </mat-card>
-</div>
+<section class="trip-form card p-4">
+  <h1>Air Booking</h1>
+  <p>Find a flight, choose an available seat, and book it for your profile.</p>
+  <div class="d-flex flex-wrap gap-2">
+    <a *ngIf="isAuthenticated" class="btn btn-primary" routerLink="/trip-search">Search trips</a>
+    <a *ngIf="isAuthenticated" class="btn btn-outline-primary" routerLink="/trip-list">Browse all trips</a>
+    <a *ngIf="!isAuthenticated" class="btn btn-primary" routerLink="/login">Sign in</a>
+    <a *ngIf="!isAuthenticated" class="btn btn-outline-primary" routerLink="/registration">Create an account</a>
+  </div>
+</section>

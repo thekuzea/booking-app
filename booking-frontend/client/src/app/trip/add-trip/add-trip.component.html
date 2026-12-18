@@ -1,57 +1,55 @@
-<form [formGroup]="addTripForm" class="trip-form">
-  <mat-card>
-    <div class="row">
-      <div class="col-sm-5 object-buffer">
-        <mat-select placeholder="From" formControlName="placeOfDeparture" class="from-to-select">
-          <mat-option *ngFor="let airport of airportList" [value]="airport.code">{{ airport.description }}</mat-option>
-        </mat-select>
-      </div>
+<form class="trip-form card p-4" [formGroup]="tripForm" (ngSubmit)="submit()">
+  <h2>Create trip</h2>
+  <div class="alert alert-danger" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
+  <p *ngIf="loading">Loading locations and planes...</p>
 
-      <div class="col-sm-5 object-buffer">
-        <mat-select placeholder="To" formControlName="placeOfArrival" class="from-to-select">
-          <mat-option *ngFor="let airport of airportList" [value]="airport.code">{{ airport.description }}</mat-option>
-        </mat-select>
-      </div>
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="departureLocation">Departure location</label>
+      <select class="form-select" id="departureLocation" formControlName="departureLocationId">
+        <option value="">Select a location</option>
+        <option *ngFor="let location of locations" [value]="location.id">
+          {{ location.city }}, {{ location.country }}
+        </option>
+      </select>
     </div>
-
-    <mat-divider></mat-divider>
-
-    <div class="row">
-      <mat-form-field class="col-sm-5 object-buffer">
-        <input matInput [matDatepicker]="departure" placeholder="Departure date" formControlName="departureDate">
-        <mat-datepicker-toggle matSuffix [for]="departure"></mat-datepicker-toggle>
-        <mat-datepicker #departure></mat-datepicker>
-      </mat-form-field>
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="arrivalLocation">Arrival location</label>
+      <select class="form-select" id="arrivalLocation" formControlName="arrivalLocationId">
+        <option value="">Select a location</option>
+        <option *ngFor="let location of locations" [value]="location.id">
+          {{ location.city }}, {{ location.country }}
+        </option>
+      </select>
     </div>
-
-    <mat-divider></mat-divider>
-
-    <div class="row">
-      <div class="col-sm-6 object-buffer">
-        <mat-select placeholder="Class" formControlName="tripClass">
-          <mat-option value="ECONOMY">Economy</mat-option>
-          <mat-option value="BUSINESS">Business</mat-option>
-          <mat-option value="FIRSTCLASS">First class</mat-option>
-        </mat-select>
-      </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="departureTimestamp">Departure time (local)</label>
+      <input class="form-control" id="departureTimestamp" type="datetime-local"
+             formControlName="departureTimestamp">
     </div>
-
-    <mat-divider></mat-divider>
-
-    <div class="row">
-      <div class="col-sm-6 object-buffer">
-        <mat-select placeholder="Plane" formControlName="plane">
-          <mat-option *ngFor="let planeIt of planeList" [value]="planeIt">{{ planeIt.name }}</mat-option>
-        </mat-select>
-      </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="arrivalTimestamp">Arrival time (local)</label>
+      <input class="form-control" id="arrivalTimestamp" type="datetime-local" formControlName="arrivalTimestamp">
     </div>
-
-    <mat-divider></mat-divider>
-
-    <div class="row">
-      <div class="col-sm-11 object-buffer">
-        <button type="button" class="btn btn-primary btn-block" (click)="submit()">Submit</button>
-      </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="tripClass">Class</label>
+      <select class="form-select" id="tripClass" formControlName="tripClass">
+        <option value="ECONOMY">Economy</option>
+        <option value="BUSINESS">Business</option>
+      </select>
     </div>
-  </mat-card>
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="planeId">Plane</label>
+      <select class="form-select" id="planeId" formControlName="planeId">
+        <option value="">Select a plane</option>
+        <option *ngFor="let plane of planes" [value]="plane.id">
+          {{ plane.name }} ({{ plane.numberOfRows }} rows, {{ plane.numberOfColumns }} columns)
+        </option>
+      </select>
+    </div>
+  </div>
+  <button class="btn btn-primary" type="submit"
+          [disabled]="loading || tripForm.invalid || submitting || !locations.length || !planes.length">
+    {{ submitting ? 'Creating trip...' : 'Create trip' }}
+  </button>
 </form>

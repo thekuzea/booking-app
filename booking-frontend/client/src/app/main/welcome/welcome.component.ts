@@ -1,4 +1,5 @@
-import {Component, OnInit} from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { TokenStorage } from '../../shared/services/token.storage';
 
 @Component({
   standalone: false,
@@ -6,14 +7,10 @@ import {Component, OnInit} from '@angular/core';
   templateUrl: './welcome.component.html',
   styleUrls: ['./welcome.component.css']
 })
-export class WelcomeComponent implements OnInit {
+export class WelcomeComponent {
+  private readonly tokenStorage = inject(TokenStorage);
 
-  public welcomeMessage: string = "Hello and welcome here. You book - we fly.";
-
-  constructor() {
+  get isAuthenticated(): boolean {
+    return this.tokenStorage.isAuthenticated();
   }
-
-  ngOnInit() {
-  }
-
 }

@@ -1,20 +1,51 @@
-import {Profile} from "./profile.model";
-import {Plane} from "./plane.model";
+import { Plane } from './plane.model';
 
-export class Trip {
-
+export interface Location {
   id: string;
-  placeOfDeparture: string;
-  placeOfArrival: string;
-  departureDate: Date;
-  returningDate: Date;
+  country: string;
+  city: string;
+  timezone: string;
+}
+
+export interface PassengerSeat {
+  column: string;
+  row: number;
+  isAvailable: boolean;
+  assignedProfileUsername?: string;
+}
+
+export interface Trip {
+  id: string;
+  countryOfDeparture: string;
+  cityOfDeparture: string;
+  departureTimestamp: string;
+  countryOfArrival: string;
+  cityOfArrival: string;
+  arrivalTimestamp: string;
+  passengers: PassengerSeat[];
+  plane: Plane | null;
+}
+
+export interface TripRequest {
+  countryOfDeparture: string;
+  cityOfDeparture: string;
+  departureTimestamp: string;
+  countryOfArrival: string;
+  cityOfArrival: string;
+  arrivalTimestamp: string;
   isOneway: boolean;
-  tripClass: string;
-  passengers: Map<number, Profile>;
-  plane: Plane;
+  tripClass: 'ECONOMY' | 'BUSINESS';
+  planeId?: string;
+}
 
-  constructor() {
-    this.passengers = new Map<number, Profile>();
-  }
+export interface TripSearchResults {
+  ONEWAY?: Trip[];
+  BI_DIRECTIONAL?: Trip[];
+}
 
+export interface TripBookingRequest {
+  tripId: string;
+  profileId: string;
+  column: string;
+  row: number;
 }

@@ -1,44 +1,40 @@
-<mat-card class="trip-list-form">
-  <table width="100%">
-    <tr>
-      <td>Place of departure</td>
-      <td>Place of arrival</td>
-      <td>Date of departure</td>
-      <td>Class</td>
-    </tr>
-    <ng-container *ngIf="sharedTrip == undefined">
-      <tr *ngFor="let trip of tripList">
-        <td>{{ trip.placeOfDeparture }}</td>
-        <td>{{ trip.placeOfArrival }}</td>
-        <td>{{ trip.departureDate }}</td>
-        <td>{{ trip.tripClass }}</td>
-      </tr>
-    </ng-container>
-    <ng-container *ngIf="sharedTrip != undefined">
-      <ng-container *ngIf="sharedTrip.isOneway">
-        <tr *ngFor="let trip of tripList">
-          <td>{{ trip.placeOfDeparture }}</td>
-          <td>{{ trip.placeOfArrival }}</td>
-          <td>{{ trip.departureDate }}</td>
-          <td>{{ trip.tripClass }}</td>
-          <td>
-            <button (click)="bookTrip(trip)">Book</button>
-          </td>
-        </tr>
+<section class="trip-list-form card p-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h2 class="mb-0">Trips</h2>
+    <a class="btn btn-primary" routerLink="/trip-search">Search trips</a>
+  </div>
+  <div class="alert alert-danger mt-3" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
+  <div class="alert alert-success mt-3" role="status" *ngIf="infoMessage">{{ infoMessage }}</div>
+  <p *ngIf="loading">Loading trips...</p>
+  <p *ngIf="!loading && !errorMessage && trips.length === 0">No trips found.</p>
+
+  <article class="card p-3 mt-3" *ngFor="let trip of trips">
+    <h3>{{ trip.cityOfDeparture }}, {{ trip.countryOfDeparture }} to
+      {{ trip.cityOfArrival }}, {{ trip.countryOfArrival }}</h3>
+    <p>
+      Departure: {{ trip.departureTimestamp }} |
+      Arrival: {{ trip.arrivalTimestamp }}
+      <span *ngIf="trip.plane">| Plane: {{ trip.plane.name }}</span>
+    </p>
+    <div>
+      <span class="me-2">Available seats:</span>
+      <ng-container *ngFor="let seat of trip.passengers">
+        <button *ngIf="seat.isAvailable" class="btn btn-sm btn-outline-primary m-1" type="button"
+                [disabled]="bookingSeat !== null"
+                [attr.aria-label]="'Book seat ' + seat.column + seat.row"
+                (click)="bookSeat(trip, seat)">
+          {{ seat.column }}{{ seat.row }}
+        </button>
       </ng-container>
-      <ng-container *ngIf="!sharedTrip.isOneway">
-        <ng-container *ngFor="let tripList of doubledTripList">
-          <tr *ngFor="let trip of tripList">
-            <td>{{ trip.placeOfDeparture }}</td>
-            <td>{{ trip.placeOfArrival }}</td>
-            <td>{{ trip.departureDate }}</td>
-            <td>{{ trip.tripClass }}</td>
-            <td>
-              <button (click)="bookTrip(trip)">Book</button>
-            </td>
-          </tr>
-        </ng-container>
-      </ng-container>
-    </ng-container>
-  </table>
-</mat-card>
+      <span *ngIf="!hasAvailableSeats(trip)">No available seats.</span>
+    </div>
+  </article>
+
+  <nav class="d-flex justify-content-between mt-4" aria-label="Trip pages">
+    <button class="btn btn-outline-secondary" type="button" [disabled]="loading || offset === 0"
+            (click)="previousPage()">Previous</button>
+    <span>Page {{ offset + 1 }} of {{ totalPages }}</span>
+    <button class="btn btn-outline-secondary" type="button" [disabled]="loading || (offset + 1) * pageSize >= totalItems"
+            (click)="nextPage()">Next</button>
+  </nav>
+</section>

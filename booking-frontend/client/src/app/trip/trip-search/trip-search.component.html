@@ -1,85 +1,92 @@
-<form [formGroup]="searchForm" class="trip-form">
-  <mat-card>
-    <div class="row">
-      <div class="col-sm-5 object-buffer">
-        <mat-select placeholder="From" formControlName="placeOfDeparture" class="from-to-select">
-          <mat-option *ngFor="let airport of airportList" [value]="airport.code">{{ airport.description }}</mat-option>
-        </mat-select>
-      </div>
+<section class="trip-form card p-4">
+  <h2>Search trips</h2>
+  <div class="alert alert-danger" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
+  <div class="alert alert-success" role="status" *ngIf="infoMessage">{{ infoMessage }}</div>
+  <p *ngIf="loadingLocations">Loading locations...</p>
 
-      <div class="col-sm-5 object-buffer">
-        <mat-select placeholder="To" formControlName="placeOfArrival" class="from-to-select">
-          <mat-option *ngFor="let airport of airportList" [value]="airport.code">{{ airport.description }}</mat-option>
-        </mat-select>
+  <form [formGroup]="searchForm" (ngSubmit)="submit()">
+    <div class="row">
+      <div class="col-md-6 mb-3">
+        <label class="form-label" for="departureLocation">From</label>
+        <select class="form-select" id="departureLocation" formControlName="departureLocationId">
+          <option value="">Select a location</option>
+          <option *ngFor="let location of locations" [value]="location.id">
+            {{ location.city }}, {{ location.country }}
+          </option>
+        </select>
+      </div>
+      <div class="col-md-6 mb-3">
+        <label class="form-label" for="arrivalLocation">To</label>
+        <select class="form-select" id="arrivalLocation" formControlName="arrivalLocationId">
+          <option value="">Select a location</option>
+          <option *ngFor="let location of locations" [value]="location.id">
+            {{ location.city }}, {{ location.country }}
+          </option>
+        </select>
       </div>
     </div>
 
-    <mat-divider></mat-divider>
+    <fieldset class="mb-3">
+      <legend class="col-form-label pt-0">Journey type</legend>
+      <label class="form-check form-check-inline">
+        <input class="form-check-input" type="radio" [value]="true" formControlName="isOneway"
+               (change)="onTripTypeChanged()">
+        <span class="form-check-label">One-way</span>
+      </label>
+      <label class="form-check form-check-inline">
+        <input class="form-check-input" type="radio" [value]="false" formControlName="isOneway"
+               (change)="onTripTypeChanged()">
+        <span class="form-check-label">Return</span>
+      </label>
+    </fieldset>
 
     <div class="row">
-      <mat-radio-group formControlName="isOneway" class="col-sm-4 object-buffer">
-        <mat-radio-button [value]="false" (change)="searchForm.controls['returningDate'].enable()">Return</mat-radio-button>
-        <mat-radio-button [value]="true" (change)="searchForm.controls['returningDate'].disable()">One-way</mat-radio-button>
-      </mat-radio-group>
-    </div>
-
-    <mat-divider></mat-divider>
-
-    <div class="row">
-      <mat-form-field class="col-sm-5 object-buffer">
-        <input matInput [matDatepicker]="departure" placeholder="Departure date" formControlName="departureDate">
-        <mat-datepicker-toggle matSuffix [for]="departure"></mat-datepicker-toggle>
-        <mat-datepicker #departure></mat-datepicker>
-      </mat-form-field>
-
-      <mat-form-field class="col-sm-5 object-buffer">
-        <input matInput [matDatepicker]="return" placeholder="Return date" formControlName="returningDate">
-        <mat-datepicker-toggle matSuffix [for]="return"></mat-datepicker-toggle>
-        <mat-datepicker #return></mat-datepicker>
-      </mat-form-field>
-    </div>
-
-    <mat-divider></mat-divider>
-
-    <div class="row">
-      <div class="col-sm-6 object-buffer">
-        <mat-select placeholder="Class" formControlName="tripClass">
-          <mat-option value="ECONOMY">Economy</mat-option>
-          <mat-option value="BUSINESS">Business</mat-option>
-          <mat-option value="FIRSTCLASS">First class</mat-option>
-        </mat-select>
+      <div class="col-md-6 mb-3">
+        <label class="form-label" for="departureTimestamp">Departure (local time)</label>
+        <input class="form-control" id="departureTimestamp" type="datetime-local"
+               formControlName="departureTimestamp">
+      </div>
+      <div class="col-md-6 mb-3">
+        <label class="form-label" for="returningTimestamp">Return departure (local time)</label>
+        <input class="form-control" id="returningTimestamp" type="datetime-local"
+               formControlName="returningTimestamp">
+      </div>
+      <div class="col-md-6 mb-3">
+        <label class="form-label" for="tripClass">Class</label>
+        <select class="form-select" id="tripClass" formControlName="tripClass">
+          <option value="ECONOMY">Economy</option>
+          <option value="BUSINESS">Business</option>
+        </select>
       </div>
     </div>
+    <button class="btn btn-primary" type="submit"
+            [disabled]="loadingLocations || searching || searchForm.invalid || !locations.length">
+      {{ searching ? 'Searching...' : 'Search' }}
+    </button>
+  </form>
 
-    <mat-divider></mat-divider>
-
-    <div class="row">
-      <div class="col-sm-3 object-buffer">
-        <mat-select placeholder="Adult" class="from-to-select">
-          <mat-option *ngFor="let it of range(1,11)" [value]="it">{{ it }}</mat-option>
-        </mat-select>
+  <section class="mt-4" *ngIf="results.length">
+    <h3>Matching trips</h3>
+    <article class="card p-3 mb-3" *ngFor="let trip of results">
+      <h4>{{ trip.cityOfDeparture }}, {{ trip.countryOfDeparture }} to
+        {{ trip.cityOfArrival }}, {{ trip.countryOfArrival }}</h4>
+      <p class="mb-2">
+        Departure: {{ trip.departureTimestamp }} |
+        Arrival: {{ trip.arrivalTimestamp }}
+      </p>
+      <p class="mb-2" *ngIf="trip.plane">Plane: {{ trip.plane.name }}</p>
+      <div>
+        <span class="me-2">Available seats:</span>
+        <ng-container *ngFor="let seat of trip.passengers">
+          <button *ngIf="seat.isAvailable" class="btn btn-sm btn-outline-primary m-1" type="button"
+                  [disabled]="bookingSeat !== null || searching"
+                  [attr.aria-label]="'Book seat ' + seat.column + seat.row"
+                  (click)="bookSeat(trip, seat)">
+            {{ seat.column }}{{ seat.row }}
+          </button>
+        </ng-container>
+        <span *ngIf="!hasAvailableSeats(trip)">No available seats.</span>
       </div>
-
-      <div class="col-sm-3 object-buffer">
-        <mat-select placeholder="Child" class="from-to-select">
-          <mat-option *ngFor="let it of range(1,6)" [value]="it">{{ it }}</mat-option>
-        </mat-select>
-      </div>
-
-      <div class="col-sm-3 object-buffer">
-        <mat-select placeholder="Infant" class="from-to-select">
-          <mat-option value="0">0</mat-option>
-          <mat-option value="1">1</mat-option>
-        </mat-select>
-      </div>
-    </div>
-
-    <mat-divider></mat-divider>
-
-    <div class="row">
-      <div class="col-sm-11 object-buffer">
-        <button type="button" class="btn btn-primary btn-block" (click)="submit()">Search</button>
-      </div>
-    </div>
-  </mat-card>
-</form>
+    </article>
+  </section>
+</section>

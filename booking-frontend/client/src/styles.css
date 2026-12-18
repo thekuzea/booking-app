@@ -1,69 +1,49 @@
-/* You can add global styles to this file, and also import other style files */
-
 body {
-  background: url("/assets/background.jpg") no-repeat fixed;
-  background-size: 1400px 900px;
+  background-color: #f3f5f8;
+  color: #202a35;
 }
 
-/* Navigation */
 .nav-spacer {
   flex: 1 1 auto;
 }
 
-/* Login */
-.login-form {
-  width: 340px;
-  margin: 50px auto;
+.brand {
+  color: inherit;
+  font-size: 1.2rem;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.login-form form {
-  margin-bottom: 15px;
-  background: #f7f7f7;
-  box-shadow: 0px 2px 2px rgba(0, 0, 0, 0.3);
-  padding: 30px;
+.app-content {
+  padding: 1rem;
+}
+
+.login-form {
+  width: min(100%, 480px);
+  margin: 2rem auto;
 }
 
 .login-form h2 {
-  margin: 0 0 15px;
+  margin: 0 0 1rem;
 }
 
-.form-control, .btn {
-  min-height: 38px;
-  border-radius: 2px;
-}
-
-.btn-login {
-  width: 49%;
-  font-size: 15px;
-  font-weight: bold;
-}
-
-/* Registration */
-.margin-up-bottom-8 {
-  margin: 8px 0;
-}
-
-.full-width {
-  width: 100%;
-}
-
-/* Trip */
 .trip-form {
-  width: 800px;
-  height: auto;
-  margin: 100px auto;
-}
-
-.from-to-select {
-  width: 400px;
-}
-
-.object-buffer {
-  margin: 20px 10px;
+  width: min(100%, 960px);
+  margin: 2rem auto;
 }
 
 .trip-list-form {
-  width: 1000px;
-  height: auto;
-  margin: 100px auto;
+  width: min(100%, 1100px);
+  margin: 2rem auto;
+}
+
+@media (max-width: 640px) {
+  .app-content {
+    padding: 0.5rem;
+  }
+
+  mat-toolbar a[mat-button] {
+    padding: 0 0.4rem;
+    font-size: 0.8rem;
+  }
 }

@@ -1,10 +1,14 @@
-import {Component, OnInit} from '@angular/core';
-import {ProfileService} from "../../shared/services/profile.service";
-import {Profile} from "../../shared/models/profile.model";
-import {Router} from "@angular/router";
-import {FormControl, FormGroup, Validators} from "@angular/forms";
-import {patternValidator} from "../../shared/validation/pattern.validator";
-import {ErrorStateMatcher} from "@angular/material/core";
+import { Component, inject } from '@angular/core';
+import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { ProfileService } from '../../shared/services/profile.service';
+import { apiErrorMessage } from '../../shared/utils/api-error';
+
+function passwordsMatch(control: AbstractControl): ValidationErrors | null {
+  const password = control.get('password')?.value;
+  const confirmPassword = control.get('confirmPassword')?.value;
+  return password === confirmPassword ? null : { passwordMismatch: true };
+}
 
 @Component({
   standalone: false,
@@ -12,43 +16,40 @@ import {ErrorStateMatcher} from "@angular/material/core";
   templateUrl: './registration.component.html',
   styleUrls: ['./registration.component.css']
 })
-export class RegistrationComponent implements OnInit {
+export class RegistrationComponent {
+  private readonly profileService = inject(ProfileService);
+  private readonly router = inject(Router);
+  private readonly formBuilder = inject(FormBuilder);
+  errorMessage = '';
+  submitting = false;
 
-  public errorMessage: string;
-  public profile: Profile = new Profile();
-  public registrationForm: FormGroup;
-  public matcher = new ErrorStateMatcher();
+  readonly registrationForm = this.formBuilder.nonNullable.group({
+    username: ['', Validators.required],
+    firstName: ['', Validators.required],
+    lastName: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', Validators.required],
+    confirmPassword: ['', Validators.required],
+    phoneNumber: ['', [Validators.required, Validators.pattern(/^\+?[1-9][0-9]{7,14}$/)]]
+  }, { validators: passwordsMatch });
 
-  constructor(private profileService: ProfileService, public router: Router) {
-  }
+  submit(): void {
+    if (this.registrationForm.invalid || this.submitting) {
+      this.registrationForm.markAllAsTouched();
+      return;
+    }
 
-  ngOnInit() {
-    this.registrationForm = new FormGroup({
-      username: new FormControl('', [Validators.required, patternValidator(/^[A-Za-z]{2,20}$/)]),
-      firstName: new FormControl('', [Validators.required, patternValidator(/^[A-Za-z]{2,30}$/)]),
-      lastName: new FormControl('', [Validators.required, patternValidator(/^[A-Za-z]{2,30}$/)]),
-      email: new FormControl('', [Validators.required, patternValidator(/[a-z0-9._+-]+@[a-z]+\.[a-z]{2,3}$/)]),
-      password: new FormControl('', [Validators.required, Validators.minLength(6)]),
-      confirmPassword: new FormControl(),
-      phoneNumber: new FormControl('', [Validators.required, patternValidator(/\+[0-9]{9,}$/)])
+    this.errorMessage = '';
+    this.submitting = true;
+    this.profileService.save(this.registrationForm.getRawValue()).subscribe({
+      next: () => {
+        this.submitting = false;
+        void this.router.navigate(['/login']);
+      },
+      error: error => {
+        this.errorMessage = apiErrorMessage(error, 'Unable to create your account.');
+        this.submitting = false;
+      }
     });
   }
-
-  submit() {
-    this.profile.username = this.registrationForm.controls['username'].value;
-    this.profile.firstName = this.registrationForm.controls['firstName'].value;
-    this.profile.lastName = this.registrationForm.controls['lastName'].value;
-    this.profile.email = this.registrationForm.controls['email'].value;
-    this.profile.password = this.registrationForm.controls['password'].value;
-    this.profile.confirmPassword = this.registrationForm.controls['confirmPassword'].value;
-    this.profile.phoneNumber = this.registrationForm.controls['phoneNumber'].value;
-
-    this.profileService.save(this.profile)
-      .subscribe(data => {
-        this.router.navigate(['/login']);
-      }, err => {
-        this.errorMessage = "Username already exist";
-      });
-  }
-
 }

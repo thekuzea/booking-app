@@ -1,11 +1,11 @@
-import {Component, Inject, OnInit} from '@angular/core';
-import {Router} from "@angular/router";
-import {FormControl, FormGroup, NgForm, Validators} from '@angular/forms';
-import {AuthenticationService} from "../../shared/services/authentication.service";
-import {Trip} from "../../shared/models/trip.model";
-import {TripService} from "../../shared/services/trip.service";
-import {AppComponent} from "../../app.component";
-import {DataService} from "../../shared/services/data.service";
+import { Component, inject, OnInit } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { Location, PassengerSeat, Trip, TripRequest } from '../../shared/models/trip.model';
+import { LocationService } from '../../shared/services/location.service';
+import { TokenStorage } from '../../shared/services/token.storage';
+import { TripService } from '../../shared/services/trip.service';
+import { apiErrorMessage } from '../../shared/utils/api-error';
+import { localDateTimeInZoneToIso } from '../../shared/utils/date-time';
 
 @Component({
   standalone: false,
@@ -14,53 +14,147 @@ import {DataService} from "../../shared/services/data.service";
   styleUrls: ['./trip-search.component.css']
 })
 export class TripSearchComponent implements OnInit {
+  private readonly tripService = inject(TripService);
+  private readonly locationService = inject(LocationService);
+  private readonly tokenStorage = inject(TokenStorage);
+  private readonly formBuilder = inject(FormBuilder);
+  locations: Location[] = [];
+  results: Trip[] = [];
+  errorMessage = '';
+  infoMessage = '';
+  loadingLocations = true;
+  searching = false;
+  bookingSeat: string | null = null;
+  private currentRequest: TripRequest | null = null;
 
-  public sharedTrip: Trip = new Trip();
-  public searchForm: FormGroup;
-  public airportList = AppComponent.AIRPORTS;
+  readonly searchForm = this.formBuilder.nonNullable.group({
+    departureLocationId: ['', Validators.required],
+    arrivalLocationId: ['', Validators.required],
+    departureTimestamp: ['', Validators.required],
+    returningTimestamp: [''],
+    isOneway: [true],
+    tripClass: ['ECONOMY' as 'ECONOMY' | 'BUSINESS', Validators.required]
+  });
 
-  constructor(private tripService: TripService, private dataService: DataService, private router: Router) {
-  }
-
-  ngOnInit() {
-    this.searchForm = new FormGroup({
-      placeOfDeparture: new FormControl(),
-      placeOfArrival: new FormControl(),
-      tripClass: new FormControl(),
-      isOneway: new FormControl(),
-      departureDate: new FormControl(),
-      returningDate: new FormControl()
+  ngOnInit(): void {
+    this.searchForm.controls.returningTimestamp.disable();
+    this.locationService.findAllItems().subscribe({
+      next: locations => {
+        this.locations = locations;
+        this.loadingLocations = false;
+        if (!this.locations.length) {
+          this.errorMessage = 'No locations are available for searching.';
+        }
+      },
+      error: error => {
+        this.errorMessage = apiErrorMessage(error, 'Unable to load locations.');
+        this.loadingLocations = false;
+      }
     });
   }
 
-  public submit(): void {
-    this.sharedTrip.placeOfDeparture = this.searchForm.controls['placeOfDeparture'].value;
-    this.sharedTrip.placeOfArrival = this.searchForm.controls['placeOfArrival'].value;
-    this.sharedTrip.tripClass = this.searchForm.controls['tripClass'].value;
-
-    let date = this.searchForm.controls['departureDate'].value;
-    date.setHours(2);
-    this.sharedTrip.departureDate = date;
-
-    this.sharedTrip.isOneway = this.searchForm.controls['isOneway'].value;
-    if (!this.sharedTrip.isOneway) {
-      date = this.searchForm.controls['returningDate'].value;
-      date.setHours(2);
-      this.sharedTrip.returningDate = date;
+  onTripTypeChanged(): void {
+    const returnControl = this.searchForm.controls.returningTimestamp;
+    if (this.searchForm.controls.isOneway.value) {
+      returnControl.clearValidators();
+      returnControl.setValue('');
+      returnControl.disable();
+    } else {
+      returnControl.setValidators(Validators.required);
+      returnControl.enable();
     }
-
-    this.dataService.changeValue(this.sharedTrip);
-    this.router.navigate(['/trip-list'], {queryParams: {search: true}});
+    returnControl.updateValueAndValidity();
   }
 
-  public range(min: number, max: number): number[] {
-    let array = [];
-
-    for (let i = min; i != max; ++i) {
-      array.push(i);
+  submit(): void {
+    if (this.searchForm.invalid || this.searching) {
+      this.searchForm.markAllAsTouched();
+      return;
     }
 
-    return array;
+    const form = this.searchForm.getRawValue();
+    const departureLocation = this.locations.find(location => location.id === form.departureLocationId);
+    const arrivalLocation = this.locations.find(location => location.id === form.arrivalLocationId);
+    if (!departureLocation || !arrivalLocation) {
+      this.errorMessage = 'Choose valid departure and arrival locations.';
+      return;
+    }
+    if (departureLocation.id === arrivalLocation.id) {
+      this.errorMessage = 'Departure and arrival locations must be different.';
+      return;
+    }
+
+    const departureTimestamp = localDateTimeInZoneToIso(form.departureTimestamp, departureLocation.timezone);
+    const arrivalTimestamp = form.isOneway
+      ? departureTimestamp
+      : localDateTimeInZoneToIso(form.returningTimestamp, arrivalLocation.timezone);
+    if (!form.isOneway && Date.parse(arrivalTimestamp) <= Date.parse(departureTimestamp)) {
+      this.errorMessage = 'Return departure must be after the outbound departure.';
+      return;
+    }
+
+    const request: TripRequest = {
+      countryOfDeparture: departureLocation.country,
+      cityOfDeparture: departureLocation.city,
+      departureTimestamp,
+      countryOfArrival: arrivalLocation.country,
+      cityOfArrival: arrivalLocation.city,
+      arrivalTimestamp,
+      isOneway: form.isOneway,
+      tripClass: form.tripClass
+    };
+
+    this.currentRequest = request;
+    this.infoMessage = '';
+    this.loadResults(request);
   }
 
+  bookSeat(trip: Trip, seat: PassengerSeat): void {
+    const username = this.tokenStorage.getUsername();
+    if (!username || !seat.isAvailable || this.bookingSeat) {
+      return;
+    }
+
+    this.errorMessage = '';
+    this.infoMessage = '';
+    this.bookingSeat = `${trip.id}-${seat.column}${seat.row}`;
+    this.tripService.bookForProfile({
+      tripId: trip.id,
+      profileId: username,
+      column: seat.column,
+      row: seat.row
+    }).subscribe({
+      next: () => {
+        this.bookingSeat = null;
+        this.infoMessage = `Seat ${seat.column}${seat.row} booked successfully.`;
+        if (this.currentRequest) {
+          this.loadResults(this.currentRequest);
+        }
+      },
+      error: error => {
+        this.errorMessage = apiErrorMessage(error, 'Unable to book this seat.');
+        this.bookingSeat = null;
+      }
+    });
+  }
+
+  hasAvailableSeats(trip: Trip): boolean {
+    return trip.passengers.some(seat => seat.isAvailable);
+  }
+
+  private loadResults(request: TripRequest): void {
+    this.errorMessage = '';
+    this.searching = true;
+    this.results = [];
+    this.tripService.getSpecified(request).subscribe({
+      next: response => {
+        this.results = response.ONEWAY ?? response.BI_DIRECTIONAL ?? [];
+        this.searching = false;
+      },
+      error: error => {
+        this.errorMessage = apiErrorMessage(error, 'No matching trips were found.');
+        this.searching = false;
+      }
+    });
+  }
 }

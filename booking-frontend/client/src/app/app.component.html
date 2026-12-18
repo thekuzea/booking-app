@@ -1,35 +1,16 @@
-<mat-toolbar>
-  <span>Air Booking App</span>
-
+<mat-toolbar color="primary">
+  <a class="brand" routerLink="/">Air Booking</a>
   <span class="nav-spacer"></span>
 
-  <button mat-button [matMenuTriggerFor]="menu">Menu</button>
-  <mat-menu #menu="matMenu">
-    <a routerLink="/login">
-      <button mat-menu-item>Login</button>
-    </a>
-    <a routerLink="#" (click)="authenticationService.logOut()">
-      <button mat-menu-item>Logout</button>
-    </a>
-    <a routerLink="/registration">
-      <button mat-menu-item>Registration</button>
-    </a>
-    <a routerLink="/">
-      <button mat-menu-item>Main page</button>
-    </a>
-    <a routerLink="/trip-list" [queryParams]="{search: 'false'}">
-      <button mat-menu-item>Trip list</button>
-    </a>
-    <a routerLink="/trip-search">
-      <button mat-menu-item>Trip search</button>
-    </a>
-    <a routerLink="/add-trip">
-      <button mat-menu-item>Add trip</button>
-    </a>
-    <a routerLink="/add-plane">
-      <button mat-menu-item>Add plane</button>
-    </a>
-  </mat-menu>
+  <a mat-button routerLink="/trip-search" *ngIf="isAuthenticated">Search trips</a>
+  <a mat-button routerLink="/trip-list" *ngIf="isAuthenticated">All trips</a>
+  <a mat-button routerLink="/add-trip" *ngIf="isAuthenticated">Add trip</a>
+  <a mat-button routerLink="/add-plane" *ngIf="isAuthenticated">Add plane</a>
+  <a mat-button routerLink="/login" *ngIf="!isAuthenticated">Sign in</a>
+  <a mat-button routerLink="/registration" *ngIf="!isAuthenticated">Register</a>
+  <button mat-button type="button" *ngIf="isAuthenticated" (click)="logOut()">Sign out</button>
 </mat-toolbar>
 
-<router-outlet></router-outlet>
+<main class="app-content">
+  <router-outlet></router-outlet>
+</main>

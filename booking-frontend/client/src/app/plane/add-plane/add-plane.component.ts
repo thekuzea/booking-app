@@ -1,9 +1,8 @@
-import { Component, OnInit } from '@angular/core';
-import {FormControl, FormGroup, Validators} from "@angular/forms";
-import {Plane} from "../../shared/models/plane.model";
-import {ErrorStateMatcher} from "@angular/material/core";
-import {PlaneService} from "../../shared/services/plane.service";
-import {Router} from "@angular/router";
+import { Component, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { PlaneService } from '../../shared/services/plane.service';
+import { apiErrorMessage } from '../../shared/utils/api-error';
 
 @Component({
   standalone: false,
@@ -11,31 +10,36 @@ import {Router} from "@angular/router";
   templateUrl: './add-plane.component.html',
   styleUrls: ['./add-plane.component.css']
 })
-export class AddPlaneComponent implements OnInit {
+export class AddPlaneComponent {
+  private readonly planeService = inject(PlaneService);
+  private readonly router = inject(Router);
+  private readonly formBuilder = inject(FormBuilder);
+  errorMessage = '';
+  submitting = false;
 
-  public plane = new Plane();
-  public addPlaneForm: FormGroup;
-  public matcher = new ErrorStateMatcher();
+  readonly planeForm = this.formBuilder.nonNullable.group({
+    name: ['', Validators.required],
+    numberOfRows: [1, [Validators.required, Validators.min(1)]],
+    numberOfColumns: [1, [Validators.required, Validators.min(1), Validators.max(26)]]
+  });
 
-  constructor(private planeService: PlaneService, private router: Router) { }
+  submit(): void {
+    if (this.planeForm.invalid || this.submitting) {
+      this.planeForm.markAllAsTouched();
+      return;
+    }
 
-  ngOnInit() {
-    this.addPlaneForm = new FormGroup({
-      title: new FormControl('', Validators.required)
+    this.errorMessage = '';
+    this.submitting = true;
+    this.planeService.save(this.planeForm.getRawValue()).subscribe({
+      next: () => {
+        this.submitting = false;
+        void this.router.navigate(['/add-trip']);
+      },
+      error: error => {
+        this.errorMessage = apiErrorMessage(error, 'Unable to add this plane.');
+        this.submitting = false;
+      }
     });
   }
-
-  submit() {
-    this.plane.name = this.addPlaneForm.controls['title'].value;
-
-    this.planeService.save(this.plane).subscribe(
-      response => {
-        this.router.navigate(['/']);
-      },
-      err => {
-        console.log("Can't add plane");
-      }
-    );
-  }
-
 }

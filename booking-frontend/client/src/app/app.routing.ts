@@ -8,6 +8,7 @@ import {TripListComponent} from "./trip/trip-list/trip-list.component";
 import {AddTripComponent} from "./trip/add-trip/add-trip.component";
 import {AddPlaneComponent} from "./plane/add-plane/add-plane.component";
 import {WelcomeComponent} from "./main/welcome/welcome.component";
+import { authGuard } from "./shared/services/auth.guard";
 
 const routes: Routes = [
   {
@@ -24,19 +25,27 @@ const routes: Routes = [
   },
   {
     path: 'trip-search',
-    component: TripSearchComponent
+    component: TripSearchComponent,
+    canActivate: [authGuard]
   },
   {
     path: 'trip-list',
-    component: TripListComponent
+    component: TripListComponent,
+    canActivate: [authGuard]
   },
   {
     path: 'add-trip',
-    component: AddTripComponent
+    component: AddTripComponent,
+    canActivate: [authGuard]
   },
   {
     path: 'add-plane',
-    component: AddPlaneComponent
+    component: AddPlaneComponent,
+    canActivate: [authGuard]
+  },
+  {
+    path: '**',
+    redirectTo: ''
   }
 ];
 

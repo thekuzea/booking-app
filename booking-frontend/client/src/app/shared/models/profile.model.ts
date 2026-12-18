@@ -1,5 +1,4 @@
-export class Profile {
-
+export interface ProfileRegistration {
   username: string;
   firstName: string;
   lastName: string;
@@ -7,16 +6,13 @@ export class Profile {
   password: string;
   confirmPassword: string;
   phoneNumber: string;
-  role: string;
+}
 
-  constructor() {
-    this.username = "";
-    this.firstName = "";
-    this.lastName = "";
-    this.email = "";
-    this.password = "";
-    this.confirmPassword = "";
-    this.phoneNumber = "";
-    this.role = "";
-  }
+export interface Profile {
+  username: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string;
+  role: string;
 }
