@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { PassengerSeat, Trip } from '../../shared/models/trip.model';
 import { TokenStorage } from '../../shared/services/token.storage';
 import { TripService } from '../../shared/services/trip.service';
@@ -13,6 +13,7 @@ import { apiErrorMessage } from '../../shared/utils/api-error';
 export class TripListComponent implements OnInit {
   private readonly tripService = inject(TripService);
   private readonly tokenStorage = inject(TokenStorage);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   readonly pageSize = 25;
   trips: Trip[] = [];
   offset = 0;
@@ -39,10 +40,12 @@ export class TripListComponent implements OnInit {
         this.offset = response.offset;
         this.totalItems = response.totalItems;
         this.loading = false;
+        this.changeDetectorRef.markForCheck();
       },
       error: error => {
         this.errorMessage = apiErrorMessage(error, 'Unable to load trips.');
         this.loading = false;
+        this.changeDetectorRef.markForCheck();
       }
     });
   }
@@ -81,11 +84,13 @@ export class TripListComponent implements OnInit {
       next: () => {
         this.bookingSeat = null;
         this.infoMessage = `Seat ${seat.column}${seat.row} booked successfully.`;
+        this.changeDetectorRef.markForCheck();
         this.loadPage();
       },
       error: error => {
         this.errorMessage = apiErrorMessage(error, 'Unable to book this seat.');
         this.bookingSeat = null;
+        this.changeDetectorRef.markForCheck();
       }
     });
   }
