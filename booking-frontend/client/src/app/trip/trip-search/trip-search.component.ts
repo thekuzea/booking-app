@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Location, PassengerSeat, Trip, TripRequest } from '../../shared/models/trip.model';
 import { LocationService } from '../../shared/services/location.service';
@@ -18,6 +18,7 @@ export class TripSearchComponent implements OnInit {
   private readonly locationService = inject(LocationService);
   private readonly tokenStorage = inject(TokenStorage);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   locations: Location[] = [];
   results: Trip[] = [];
   errorMessage = '';
@@ -45,10 +46,12 @@ export class TripSearchComponent implements OnInit {
         if (!this.locations.length) {
           this.errorMessage = 'No locations are available for searching.';
         }
+        this.changeDetectorRef.markForCheck();
       },
       error: error => {
         this.errorMessage = apiErrorMessage(error, 'Unable to load locations.');
         this.loadingLocations = false;
+        this.changeDetectorRef.markForCheck();
       }
     });
   }

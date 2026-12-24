@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -21,6 +21,7 @@ export class AddTripComponent implements OnInit {
   private readonly locationService = inject(LocationService);
   private readonly router = inject(Router);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   locations: Location[] = [];
   planes: import('../../shared/models/plane.model').Plane[] = [];
   errorMessage = '';
@@ -50,10 +51,12 @@ export class AddTripComponent implements OnInit {
         } else if (!this.planes.length) {
           this.errorMessage = 'Add a plane before creating a trip.';
         }
+        this.changeDetectorRef.markForCheck();
       },
       error: error => {
         this.errorMessage = apiErrorMessage(error, 'Unable to load locations and planes.');
         this.loading = false;
+        this.changeDetectorRef.markForCheck();
       }
     });
   }
