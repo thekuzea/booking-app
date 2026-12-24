@@ -17,6 +17,7 @@ import com.thekuzea.booking.model.entity.Trip
 import com.thekuzea.booking.model.enums.TripType
 import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
+import com.thekuzea.booking.model.exception.PlaneAlreadyAssignedException
 import com.thekuzea.booking.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.model.exception.TripNotFoundException
 import com.thekuzea.booking.model.mapper.PageableResponseMapper
@@ -76,6 +77,12 @@ class TripServiceImpl implements TripService {
   }
 
   @Override
+  boolean hasOverlappingTrip(final TripDto tripDto) {
+    final Trip trip = tripMapper.toTripEntity(tripDto)
+    return tripOverlapsExistingTrip(trip)
+  }
+
+  @Override
   @Transactional
   TripResponseDto save(final TripDto tripDto) {
     final Trip trip = tripMapper.toTripEntity(tripDto)
@@ -87,6 +94,9 @@ class TripServiceImpl implements TripService {
         trip.getCountryOfArrival(), trip.getCityOfArrival(), trip.getTripClass()
     )) {
       throw new TripAlreadyExistsException()
+    }
+    if (tripOverlapsExistingTrip(trip)) {
+      throw new PlaneAlreadyAssignedException()
     }
 
     final Trip savedTrip = tripRepository.insert(trip)
@@ -126,6 +136,12 @@ class TripServiceImpl implements TripService {
         currentTrip.getCountryOfArrival(), currentTrip.getCityOfArrival(), currentTrip.getTripClass(), id
     )) {
       throw new TripAlreadyExistsException()
+    }
+
+    if (tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThanAndIdNot(
+        currentTrip.getPlane(), currentTrip.getArrivalTimestamp(), currentTrip.getDepartureTimestamp(), id
+    )) {
+      throw new PlaneAlreadyAssignedException()
     }
 
     final Trip savedTrip = tripRepository.save(currentTrip)
@@ -172,5 +188,11 @@ class TripServiceImpl implements TripService {
 
   private List<TripResponseDto> toTripResponseDtoList(final List<Trip> trips) {
     return trips.collect { Trip trip -> tripMapper.toTripResponseDto(trip) }
+  }
+
+  private boolean tripOverlapsExistingTrip(final Trip trip) {
+    return tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
+        trip.getPlane(), trip.getArrivalTimestamp(), trip.getDepartureTimestamp()
+    )
   }
 }

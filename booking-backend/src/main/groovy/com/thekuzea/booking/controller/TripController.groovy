@@ -44,6 +44,12 @@ class TripController {
     return ResponseEntity.status(HttpStatus.OK).body(specifiedTrips)
   }
 
+  @PostMapping("/overlap")
+  ResponseEntity<Boolean> hasOverlappingTrip(@RequestBody @Validated final TripDto trip) {
+    final boolean hasOverlappingTrip = tripService.hasOverlappingTrip(trip)
+    return ResponseEntity.status(HttpStatus.OK).body(hasOverlappingTrip)
+  }
+
   @PostMapping
   ResponseEntity<TripResponseDto> addTrip(@RequestBody @Validated final TripDto trip) {
     final TripResponseDto savedTrip = tripService.save(trip)

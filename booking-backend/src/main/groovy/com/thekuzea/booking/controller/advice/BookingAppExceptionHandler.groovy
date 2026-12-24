@@ -13,6 +13,7 @@ import com.thekuzea.booking.model.dto.ErrorsDto
 import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
 import com.thekuzea.booking.model.exception.PasswordMismatchException
+import com.thekuzea.booking.model.exception.PlaneAlreadyAssignedException
 import com.thekuzea.booking.model.exception.PlaneAlreadyExistsException
 import com.thekuzea.booking.model.exception.PlaneNotAssignedToTripException
 import com.thekuzea.booking.model.exception.PlaneNotFoundException
@@ -57,6 +58,12 @@ class BookingAppExceptionHandler {
   @ExceptionHandler(PlaneAlreadyExistsException)
   ResponseEntity<ErrorDto> handlePlaneAlreadyExistsException(final PlaneAlreadyExistsException e) {
     final ErrorDto errorDto = new ErrorDto(SOURCE, "PLANE_ALREADY_EXISTS", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto)
+  }
+
+  @ExceptionHandler(PlaneAlreadyAssignedException)
+  ResponseEntity<ErrorDto> handlePlaneAlreadyAssignedException(final PlaneAlreadyAssignedException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "PLANE_ALREADY_ASSIGNED", e.getMessage(), false)
     return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto)
   }
 

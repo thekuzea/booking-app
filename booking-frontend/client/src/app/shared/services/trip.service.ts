@@ -23,6 +23,10 @@ export class TripService {
     return this.http.post<TripSearchResults>(`${environment.apiUrl}/trips/specified`, trip);
   }
 
+  public hasOverlappingTrip(trip: TripRequest): Observable<boolean> {
+    return this.http.post<boolean>(`${environment.apiUrl}/trips/overlap`, trip);
+  }
+
   public save(trip: TripRequest): Observable<Trip> {
     return this.http.post<Trip>(`${environment.apiUrl}/trips`, trip);
   }

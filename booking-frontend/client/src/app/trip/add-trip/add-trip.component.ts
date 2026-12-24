@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { EMPTY, forkJoin } from 'rxjs';
+import { finalize, switchMap } from 'rxjs/operators';
 import { Plane } from '../../shared/models/plane.model';
 import { Location, TripRequest } from '../../shared/models/trip.model';
 import { LocationService } from '../../shared/services/location.service';
@@ -92,7 +93,6 @@ export class AddTripComponent implements OnInit {
       this.errorMessage = 'Arrival time must be after departure time.';
       return;
     }
-
     const request: TripRequest = {
       countryOfDeparture: departureLocation.country,
       cityOfDeparture: departureLocation.city,
@@ -107,14 +107,26 @@ export class AddTripComponent implements OnInit {
 
     this.errorMessage = '';
     this.submitting = true;
-    this.tripService.save(request).subscribe({
-      next: () => {
+    this.tripService.hasOverlappingTrip(request).pipe(
+      switchMap(hasOverlap => {
+        if (hasOverlap) {
+          this.errorMessage = 'This plane is already assigned to another trip during the selected time.';
+          this.changeDetectorRef.markForCheck();
+          return EMPTY;
+        }
+        return this.tripService.save(request);
+      }),
+      finalize(() => {
         this.submitting = false;
+        this.changeDetectorRef.markForCheck();
+      })
+    ).subscribe({
+      next: () => {
         void this.router.navigate(['/trip-list']);
       },
       error: error => {
         this.errorMessage = apiErrorMessage(error, 'Unable to create this trip.');
-        this.submitting = false;
+        this.changeDetectorRef.markForCheck();
       }
     });
   }

@@ -20,9 +20,10 @@ import com.thekuzea.booking.model.entity.Plane
 import com.thekuzea.booking.model.entity.Trip
 import com.thekuzea.booking.model.enums.TripClass
 import com.thekuzea.booking.model.enums.TripType
-import com.thekuzea.booking.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
+import com.thekuzea.booking.model.exception.PlaneAlreadyAssignedException
+import com.thekuzea.booking.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.model.exception.TripNotFoundException
 import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.model.mapper.PageableResponseMapper
@@ -263,6 +264,23 @@ class TripServiceImplTest {
 
   @Test
   @DisplayName("""
+    GIVEN: A requested trip whose plane is already assigned during that time
+    WHEN: Checking for an overlap
+    THEN: Report that the plane is unavailable
+    """)
+  void hasOverlappingTripReportsPlaneUnavailable() {
+    final TripDto request = tripRequest()
+    final Plane plane = new Plane(id: "plane-1", numberOfRows: 1, numberOfColumns: 1)
+    when(tripMapper.toTripEntity(request)).thenReturn(new Trip(
+        departureTimestamp: DEPARTURE_INSTANT, arrivalTimestamp: ARRIVAL_INSTANT, plane: plane))
+    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
+        plane, ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(true)
+
+    assertTrue(tripService.hasOverlappingTrip(request))
+  }
+
+  @Test
+  @DisplayName("""
     GIVEN: A valid trip request with no duplicate and a mapped entity with an ID
     WHEN: Saving the trip
     THEN: Return the mapped saved trip
@@ -281,6 +299,8 @@ class TripServiceImplTest {
     when(tripMapper.toTripEntity(request)).thenReturn(trip)
     when(tripRepository.existsMatchingTrip(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
+    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
+        trip.getPlane(), ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(false)
     when(tripRepository.insert(any(Trip))).thenReturn(savedTrip)
     when(tripMapper.toTripResponseDto(savedTrip)).thenReturn(response)
 
@@ -308,6 +328,8 @@ class TripServiceImplTest {
     when(tripMapper.toTripEntity(any(TripDto))).thenReturn(trip)
     when(tripRepository.existsMatchingTrip(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
+    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
+        trip.getPlane(), ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(false)
     when(tripRepository.insert(any(Trip))).thenReturn(new Trip(
         countryOfDeparture: "Country A", cityOfDeparture: "A", departureTimestamp: DEPARTURE_INSTANT,
         countryOfArrival: "Country B", cityOfArrival: "B", arrivalTimestamp: ARRIVAL_INSTANT,
@@ -351,6 +373,28 @@ class TripServiceImplTest {
 
   @Test
   @DisplayName("""
+    GIVEN: A trip that overlaps another trip assigned to the same plane
+    WHEN: Saving the trip
+    THEN: Throw a plane-already-assigned exception
+    AND: Do not insert the trip
+    """)
+  void saveThrowsWhenPlaneIsAlreadyAssignedDuringTripTime() {
+    final Plane plane = new Plane(id: "plane-1", numberOfRows: 1, numberOfColumns: 1)
+    final Trip trip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
+        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
+        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, plane: plane)
+    when(tripMapper.toTripEntity(any(TripDto))).thenReturn(trip)
+    when(tripRepository.existsMatchingTrip(
+        "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
+    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
+        plane, ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(true)
+
+    assertThrows(PlaneAlreadyAssignedException, { tripService.save(tripRequest()) })
+    verify(tripRepository, never()).insert(any(Trip))
+  }
+
+  @Test
+  @DisplayName("""
     GIVEN: An existing trip and updated fields without a duplicate
     WHEN: Updating the trip
     THEN: Apply the provided fields
@@ -372,6 +416,8 @@ class TripServiceImplTest {
     when(tripRepository.existsMatchingTripExceptId(
         "Country A updated", "A updated", UPDATE_INSTANT, "Country B updated", "C", TripClass.BUSINESS,
         "trip-1")).thenReturn(false)
+    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThanAndIdNot(
+        currentTrip.getPlane(), UPDATE_INSTANT, UPDATE_INSTANT, "trip-1")).thenReturn(false)
     when(tripRepository.save(any(Trip))).thenReturn(currentTrip)
     when(tripMapper.toTripResponseDto(currentTrip)).thenReturn(new TripResponseDto(cityOfArrival: "C"))
 
@@ -406,6 +452,31 @@ class TripServiceImplTest {
 
     assertThrows(TripAlreadyExistsException, {
       tripService.update("trip-1", new TripDto(cityOfArrival: "C"))
+    })
+    verify(tripRepository, never()).save(any(Trip))
+  }
+
+  @Test
+  @DisplayName("""
+    GIVEN: An update that overlaps another trip assigned to the same plane
+    WHEN: Updating the trip
+    THEN: Throw a plane-already-assigned exception
+    AND: Do not save the trip
+    """)
+  void updateThrowsWhenPlaneIsAlreadyAssignedDuringTripTime() {
+    final Plane plane = new Plane(id: "plane-1", numberOfRows: 1, numberOfColumns: 1)
+    final Trip currentTrip = new Trip(id: "trip-1", countryOfDeparture: "Country A", cityOfDeparture: "A",
+        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
+        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, plane: plane)
+    when(tripMapper.toTripEntity(any(TripDto))).thenReturn(new Trip(arrivalTimestamp: UPDATE_INSTANT))
+    when(tripRepository.findById("trip-1")).thenReturn(Optional.of(currentTrip))
+    when(tripRepository.existsMatchingTripExceptId(
+        "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY, "trip-1")).thenReturn(false)
+    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThanAndIdNot(
+        plane, UPDATE_INSTANT, DEPARTURE_INSTANT, "trip-1")).thenReturn(true)
+
+    assertThrows(PlaneAlreadyAssignedException, {
+      tripService.update("trip-1", new TripDto(arrivalTimestamp: UPDATE_TIMESTAMP))
     })
     verify(tripRepository, never()).save(any(Trip))
   }

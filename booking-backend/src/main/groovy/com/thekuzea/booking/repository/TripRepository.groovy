@@ -7,11 +7,25 @@ import org.springframework.data.mongodb.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 
+import com.thekuzea.booking.model.entity.Plane
 import com.thekuzea.booking.model.entity.Trip
 import com.thekuzea.booking.model.enums.TripClass
 
 @Repository
 interface TripRepository extends MongoRepository<Trip, String> {
+
+  boolean existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
+      Plane plane,
+      Instant arrivalTimestamp,
+      Instant departureTimestamp
+  )
+
+  boolean existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThanAndIdNot(
+      Plane plane,
+      Instant arrivalTimestamp,
+      Instant departureTimestamp,
+      String id
+  )
 
   @Query("""
     {

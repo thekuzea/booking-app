@@ -30,6 +30,27 @@ describe('TripService', () => {
     request.flush({ offset: 2, size: 10, totalItems: 0, content: [] });
   });
 
+  it('checks whether a plane is already assigned during the requested trip time', () => {
+    const trip = {
+      countryOfDeparture: 'Country A',
+      cityOfDeparture: 'City A',
+      departureTimestamp: '2026-01-15T05:30:00.000Z',
+      countryOfArrival: 'Country B',
+      cityOfArrival: 'City B',
+      arrivalTimestamp: '2026-01-15T08:30:00.000Z',
+      isOneway: true,
+      tripClass: 'ECONOMY' as const,
+      planeId: 'plane-1'
+    };
+
+    service.hasOverlappingTrip(trip).subscribe(overlap => expect(overlap).toBe(true));
+
+    const request = http.expectOne('http://localhost:8080/trips/overlap');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(trip);
+    request.flush(true);
+  });
+
   it('books one selected seat using the profile username', () => {
     const booking = {
       tripId: 'trip-1',

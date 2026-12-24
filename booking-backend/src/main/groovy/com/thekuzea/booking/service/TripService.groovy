@@ -14,6 +14,8 @@ interface TripService {
 
   Map<TripType, List<TripResponseDto>> getSpecifiedTrip(TripDto trip)
 
+  boolean hasOverlappingTrip(TripDto trip)
+
   TripResponseDto save(TripDto trip)
 
   TripResponseDto update(String id, TripDto trip)
