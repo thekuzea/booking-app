@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { of } from 'rxjs';
-import { PageableResponse } from '../models/trip.model';
+import { PageableResponse } from '../models/pageable-response.model';
 import { fetchAllPages } from './pagination';
 
 describe('fetchAllPages', () => {
