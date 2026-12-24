@@ -49,6 +49,8 @@ describe('AddTripComponent', () => {
     const locationSelects = fixture.nativeElement.querySelectorAll('select');
     expect(locationSelects[0].options.length).toBe(2);
     expect(locationSelects[1].options.length).toBe(2);
+    const planeSelect = fixture.nativeElement.querySelector('#planeId');
+    expect(planeSelect.options[1].textContent).toContain('60 seats');
     expect(fixture.nativeElement.textContent).not.toContain('Loading locations and planes...');
   });
 });

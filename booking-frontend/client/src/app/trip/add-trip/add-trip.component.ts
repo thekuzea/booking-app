@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { Plane } from '../../shared/models/plane.model';
 import { Location, TripRequest } from '../../shared/models/trip.model';
 import { LocationService } from '../../shared/services/location.service';
 import { PlaneService } from '../../shared/services/plane.service';
@@ -23,7 +24,7 @@ export class AddTripComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   locations: Location[] = [];
-  planes: import('../../shared/models/plane.model').Plane[] = [];
+  planes: Plane[] = [];
   errorMessage = '';
   loading = true;
   submitting = false;
@@ -59,6 +60,10 @@ export class AddTripComponent implements OnInit {
         this.changeDetectorRef.markForCheck();
       }
     });
+  }
+
+  getSeatCount(plane: Plane): number {
+    return plane.numberOfRows * plane.numberOfColumns;
   }
 
   submit(): void {

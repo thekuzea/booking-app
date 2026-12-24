@@ -43,7 +43,8 @@
       <select class="form-select" id="planeId" formControlName="planeId">
         <option value="">Select a plane</option>
         <option *ngFor="let plane of planes" [value]="plane.id">
-          {{ plane.name }} ({{ plane.numberOfRows }} rows, {{ plane.numberOfColumns }} columns)
+          {{ plane.name }} ({{ plane.numberOfRows }} rows, {{ plane.numberOfColumns }} columns,
+          {{ getSeatCount(plane) }} seats)
         </option>
       </select>
     </div>
