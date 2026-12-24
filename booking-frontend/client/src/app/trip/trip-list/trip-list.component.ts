@@ -3,6 +3,7 @@ import { PassengerSeat, Trip } from '../../shared/models/trip.model';
 import { TokenStorage } from '../../shared/services/token.storage';
 import { TripService } from '../../shared/services/trip.service';
 import { apiErrorMessage } from '../../shared/utils/api-error';
+import { availableSeatsCount, seatGridColumnCount, seatsInPlaneOrder } from '../../shared/utils/trip-seats';
 
 @Component({
   standalone: false,
@@ -69,21 +70,15 @@ export class TripListComponent implements OnInit {
   }
 
   availableSeatsCount(trip: Trip): number {
-    return trip.passengers.filter(seat => seat.isAvailable).length;
+    return availableSeatsCount(trip);
   }
 
   seatGridColumnCount(trip: Trip): number {
-    const configuredColumns = trip.plane?.numberOfColumns;
-    if (configuredColumns && configuredColumns > 0) {
-      return configuredColumns;
-    }
-
-    return Math.max(1, new Set(trip.passengers.map(seat => seat.column)).size);
+    return seatGridColumnCount(trip);
   }
 
   seatsInPlaneOrder(trip: Trip): PassengerSeat[] {
-    return [...trip.passengers]
-      .sort((first, second) => first.row - second.row || first.column.localeCompare(second.column));
+    return seatsInPlaneOrder(trip);
   }
 
   closeSeatDetails(): void {

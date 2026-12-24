@@ -6,6 +6,7 @@ import {
   Trip,
   TripBookingRequest,
   TripRequest,
+  TripSearchRequest,
   TripSearchResults
 } from '../models/trip.model';
 import { PageableResponse } from "../models/pageable-response.model";
@@ -19,7 +20,7 @@ export class TripService {
     return this.http.get<PageableResponse<Trip>>(`${environment.apiUrl}/trips`, { params });
   }
 
-  public getSpecified(trip: TripRequest): Observable<TripSearchResults> {
+  public getSpecified(trip: TripSearchRequest): Observable<TripSearchResults> {
     return this.http.post<TripSearchResults>(`${environment.apiUrl}/trips/specified`, trip);
   }
 

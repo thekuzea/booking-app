@@ -46,6 +46,29 @@ interface TripRepository extends MongoRepository<Trip, String> {
       @Param("tripClass") TripClass tripClass
   )
 
+  @Query("""
+    {
+      'countryOfDeparture': ?#{#countryOfDeparture},
+      'cityOfDeparture': ?#{#cityOfDeparture},
+      'departureTimestamp': {
+        '\$gte': ?#{#departureTimestamp},
+        '\$lt': ?#{#departureTimestampEndExclusive}
+      },
+      'countryOfArrival': ?#{#countryOfArrival},
+      'cityOfArrival': ?#{#cityOfArrival},
+      'tripClass': ?#{#tripClass}
+    }
+    """)
+  List<Trip> searchSpecifiedTripsInDateRange(
+      @Param("countryOfDeparture") String countryOfDeparture,
+      @Param("cityOfDeparture") String cityOfDeparture,
+      @Param("departureTimestamp") Instant departureTimestamp,
+      @Param("departureTimestampEndExclusive") Instant departureTimestampEndExclusive,
+      @Param("countryOfArrival") String countryOfArrival,
+      @Param("cityOfArrival") String cityOfArrival,
+      @Param("tripClass") TripClass tripClass
+  )
+
   @Query(value = """
     {
       'countryOfDeparture': ?#{#countryOfDeparture},

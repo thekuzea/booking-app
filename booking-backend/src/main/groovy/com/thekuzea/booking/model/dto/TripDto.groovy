@@ -17,6 +17,8 @@ class TripDto {
   @NotNull
   ZonedDateTime departureTimestamp
 
+  ZonedDateTime departureTimestampEndExclusive
+
   @NotNull
   String countryOfArrival
 
@@ -25,6 +27,8 @@ class TripDto {
 
   @NotNull
   ZonedDateTime arrivalTimestamp
+
+  ZonedDateTime arrivalTimestampEndExclusive
 
   boolean isOneway
 

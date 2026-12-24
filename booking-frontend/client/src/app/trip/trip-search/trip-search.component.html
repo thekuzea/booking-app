@@ -42,14 +42,12 @@
 
     <div class="row">
       <div class="col-md-6 mb-3">
-        <label class="form-label" for="departureTimestamp">Departure (local time)</label>
-        <input class="form-control" id="departureTimestamp" type="datetime-local"
-               formControlName="departureTimestamp">
+        <label class="form-label" for="departureDate">Departure date</label>
+        <input class="form-control" id="departureDate" type="date" formControlName="departureDate">
       </div>
       <div class="col-md-6 mb-3">
-        <label class="form-label" for="returningTimestamp">Return departure (local time)</label>
-        <input class="form-control" id="returningTimestamp" type="datetime-local"
-               formControlName="returningTimestamp">
+        <label class="form-label" for="returningDate">Return departure date</label>
+        <input class="form-control" id="returningDate" type="date" formControlName="returningDate">
       </div>
       <div class="col-md-6 mb-3">
         <label class="form-label" for="tripClass">Class</label>
@@ -75,20 +73,41 @@
         Arrival: {{ trip.arrivalTimestamp }}
       </p>
       <p class="mb-2" *ngIf="trip.plane">Plane: {{ trip.plane.name }}</p>
-      <div>
-        <span class="me-2">Available seats:</span>
-        <ng-container *ngFor="let seat of trip.passengers">
-          <button *ngIf="seat.isAvailable" class="btn btn-sm btn-outline-primary m-1" type="button"
-                  [disabled]="bookingSeat !== null || searching"
-                  [attr.aria-label]="'Book seat ' + seat.column + seat.row"
-                  (click)="bookSeat(trip, seat)">
-            {{ seat.column }}{{ seat.row }}
-          </button>
-        </ng-container>
-        <span *ngIf="!hasAvailableSeats(trip)">No available seats.</span>
+      <div class="d-flex align-items-center gap-2">
+        <span>Available seats: {{ availableSeatsCount(trip) }}</span>
+        <button class="btn btn-sm btn-outline-primary" type="button"
+                [attr.aria-label]="'View available seats for trip from ' + trip.cityOfDeparture + ' to ' + trip.cityOfArrival"
+                (click)="detailsTrip = trip">
+          Details
+        </button>
       </div>
     </article>
   </section>
+
+  <div *ngIf="detailsTrip as trip" class="seat-dialog-backdrop" role="presentation"
+       (click)="closeSeatDetails()" (keydown.escape)="closeSeatDetails()">
+    <section class="seat-dialog card p-4" role="dialog" aria-modal="true" aria-labelledby="seat-dialog-title"
+             (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+        <h3 id="seat-dialog-title" class="mb-0">Available seats</h3>
+        <button class="btn btn-sm btn-outline-secondary" type="button"
+                aria-label="Close available seats" (click)="closeSeatDetails()">Close</button>
+      </div>
+      <p>{{ trip.cityOfDeparture }} to {{ trip.cityOfArrival }}</p>
+      <div *ngIf="trip.passengers.length > 0; else noSeats" class="seat-grid"
+           [style.grid-template-columns]="'repeat(' + seatGridColumnCount(trip) + ', minmax(3rem, 1fr))'">
+        <button *ngFor="let seat of seatsInPlaneOrder(trip)"
+                class="btn btn-sm" [class.btn-outline-primary]="seat.isAvailable"
+                [class.btn-outline-secondary]="!seat.isAvailable" type="button"
+                [disabled]="bookingSeat !== null || searching || !seat.isAvailable"
+                [attr.aria-label]="seat.isAvailable ? 'Book seat ' + seat.column + seat.row : 'Seat ' + seat.column + seat.row + ' unavailable'"
+                (click)="bookSeat(trip, seat)">
+          {{ seat.column }}{{ seat.row }}
+        </button>
+      </div>
+      <ng-template #noSeats><p>No seats found.</p></ng-template>
+    </section>
+  </div>
 
   <div *ngIf="pendingBooking as booking" class="seat-confirmation-backdrop" role="presentation"
        (click)="cancelSeatBooking()" (keydown.escape)="cancelSeatBooking()">

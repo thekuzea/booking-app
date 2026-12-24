@@ -2,9 +2,9 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
-import { Subject } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Location, Trip, TripBookingRequest } from '../../shared/models/trip.model';
+import { Location, Trip, TripBookingRequest, TripSearchResults } from '../../shared/models/trip.model';
 import { LocationService } from '../../shared/services/location.service';
 import { TokenStorage } from '../../shared/services/token.storage';
 import { TripService } from '../../shared/services/trip.service';
@@ -15,6 +15,7 @@ describe('TripSearchComponent', () => {
   let bookingResponse: Subject<void>;
   let bookingRequests: TripBookingRequest[];
   let findLocations: ReturnType<typeof vi.fn>;
+  let searchTrips: ReturnType<typeof vi.fn>;
   let fixture: ComponentFixture<TripSearchComponent>;
 
   beforeEach(() => {
@@ -22,6 +23,7 @@ describe('TripSearchComponent', () => {
     bookingResponse = new Subject<void>();
     bookingRequests = [];
     findLocations = vi.fn(() => locations.asObservable());
+    searchTrips = vi.fn(() => of({ ONEWAY: [] }));
     TestBed.configureTestingModule({
       declarations: [TripSearchComponent],
       imports: [CommonModule, ReactiveFormsModule],
@@ -35,7 +37,8 @@ describe('TripSearchComponent', () => {
             bookForProfile: (booking: TripBookingRequest) => {
               bookingRequests.push(booking);
               return bookingResponse.asObservable();
-            }
+            },
+            getSpecified: searchTrips
           }
         }
       ]
@@ -95,5 +98,118 @@ describe('TripSearchComponent', () => {
       column: 'B',
       row: 1
     }]);
+  });
+
+  it('searches all trips within the selected departure date', async () => {
+    locations.next([
+      { id: 'location-1', city: 'City A', country: 'Country A', timezone: 'America/New_York' },
+      { id: 'location-2', city: 'City B', country: 'Country B', timezone: 'Asia/Tokyo' }
+    ]);
+    fixture.componentInstance.searchForm.patchValue({
+      departureLocationId: 'location-1',
+      arrivalLocationId: 'location-2',
+      departureDate: '2026-03-08',
+      isOneway: true,
+      tripClass: 'ECONOMY'
+    });
+
+    fixture.componentInstance.submit();
+
+    expect(searchTrips).toHaveBeenCalledWith({
+      countryOfDeparture: 'Country A',
+      cityOfDeparture: 'City A',
+      departureTimestamp: '2026-03-08T05:00:00.000Z',
+      departureTimestampEndExclusive: '2026-03-09T04:00:00.000Z',
+      countryOfArrival: 'Country B',
+      cityOfArrival: 'City B',
+      arrivalTimestamp: '2026-03-08T05:00:00.000Z',
+      arrivalTimestampEndExclusive: '2026-03-09T04:00:00.000Z',
+      isOneway: true,
+      tripClass: 'ECONOMY'
+    });
+  });
+
+  it('renders results when the asynchronous search response arrives', async () => {
+    const response = new Subject<TripSearchResults>();
+    searchTrips.mockReturnValue(response.asObservable());
+    locations.next([
+      { id: 'location-1', city: 'City A', country: 'Country A', timezone: 'UTC' },
+      { id: 'location-2', city: 'City B', country: 'Country B', timezone: 'UTC' }
+    ]);
+    fixture.componentInstance.searchForm.patchValue({
+      departureLocationId: 'location-1',
+      arrivalLocationId: 'location-2',
+      departureDate: '2026-01-15',
+      isOneway: true,
+      tripClass: 'ECONOMY'
+    });
+
+    fixture.componentInstance.submit();
+    expect(fixture.nativeElement.textContent).not.toContain('City A, Country A to City B, Country B');
+
+    response.next({
+      ONEWAY: [{
+        id: 'trip-1',
+        countryOfDeparture: 'Country A',
+        cityOfDeparture: 'City A',
+        departureTimestamp: '2026-01-15T05:30:00.000Z',
+        countryOfArrival: 'Country B',
+        cityOfArrival: 'City B',
+        arrivalTimestamp: '2026-01-15T08:30:00.000Z',
+        passengers: [],
+        plane: null
+      }]
+    });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('City A, Country A to City B, Country B');
+    expect(fixture.nativeElement.textContent).toContain('Available seats: 0');
+  });
+
+  it('shows the available seat count before opening seats in plane order', async () => {
+    const trip: Trip = {
+      id: 'trip-1',
+      countryOfDeparture: 'Country A',
+      cityOfDeparture: 'City A',
+      departureTimestamp: '2026-01-15T05:30:00.000Z',
+      countryOfArrival: 'Country B',
+      cityOfArrival: 'City B',
+      arrivalTimestamp: '2026-01-15T08:30:00.000Z',
+      passengers: [
+        { column: 'B', row: 2, isAvailable: true },
+        { column: 'C', row: 1, isAvailable: false },
+        { column: 'A', row: 1, isAvailable: true }
+      ],
+      plane: { id: 'plane-1', name: 'Plane A', numberOfRows: 10, numberOfColumns: 6 }
+    };
+    searchTrips.mockReturnValue(of({ ONEWAY: [trip] }));
+    locations.next([
+      { id: 'location-1', city: 'City A', country: 'Country A', timezone: 'UTC' },
+      { id: 'location-2', city: 'City B', country: 'Country B', timezone: 'UTC' }
+    ]);
+    fixture.componentInstance.searchForm.patchValue({
+      departureLocationId: 'location-1',
+      arrivalLocationId: 'location-2',
+      departureDate: '2026-01-15',
+      isOneway: true,
+      tripClass: 'ECONOMY'
+    });
+    fixture.componentInstance.submit();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('Available seats: 2');
+    expect(fixture.nativeElement.querySelector('.seat-grid')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('A1');
+
+    const detailsButton = fixture.nativeElement.querySelector('article button') as HTMLButtonElement;
+    detailsButton.click();
+    await fixture.whenStable();
+
+    const seatButtons = Array.from(fixture.nativeElement.querySelectorAll('.seat-grid button')) as HTMLButtonElement[];
+    expect(seatButtons.map(button => button.textContent.trim())).toEqual(['A1', 'C1', 'B2']);
+    expect(seatButtons[1].disabled).toBe(true);
+    expect((fixture.nativeElement.querySelector('.seat-grid') as HTMLElement).style.gridTemplateColumns)
+      .toBe('repeat(6, minmax(3rem, 1fr))');
   });
 });

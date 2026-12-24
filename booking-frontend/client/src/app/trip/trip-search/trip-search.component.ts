@@ -1,11 +1,12 @@
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { Location, PassengerSeat, Trip, TripRequest } from '../../shared/models/trip.model';
+import { Location, PassengerSeat, Trip, TripSearchRequest } from '../../shared/models/trip.model';
 import { LocationService } from '../../shared/services/location.service';
 import { TokenStorage } from '../../shared/services/token.storage';
 import { TripService } from '../../shared/services/trip.service';
 import { apiErrorMessage } from '../../shared/utils/api-error';
-import { localDateTimeInZoneToIso } from '../../shared/utils/date-time';
+import { localDateRangeInZoneToIso } from '../../shared/utils/date-time';
+import { availableSeatsCount, seatGridColumnCount, seatsInPlaneOrder } from '../../shared/utils/trip-seats';
 
 @Component({
   standalone: false,
@@ -26,20 +27,21 @@ export class TripSearchComponent implements OnInit {
   loadingLocations = true;
   searching = false;
   bookingSeat: string | null = null;
+  detailsTrip: Trip | null = null;
   pendingBooking: { trip: Trip; seat: PassengerSeat; replacesExistingSeat: boolean } | null = null;
-  private currentRequest: TripRequest | null = null;
+  private currentRequest: TripSearchRequest | null = null;
 
   readonly searchForm = this.formBuilder.nonNullable.group({
     departureLocationId: ['', Validators.required],
     arrivalLocationId: ['', Validators.required],
-    departureTimestamp: ['', Validators.required],
-    returningTimestamp: [''],
+    departureDate: ['', Validators.required],
+    returningDate: [''],
     isOneway: [true],
     tripClass: ['ECONOMY' as 'ECONOMY' | 'BUSINESS', Validators.required]
   });
 
   ngOnInit(): void {
-    this.searchForm.controls.returningTimestamp.disable();
+    this.searchForm.controls.returningDate.disable();
     this.locationService.findAllItems('city', 'asc').subscribe({
       next: locations => {
         this.locations = locations;
@@ -58,7 +60,7 @@ export class TripSearchComponent implements OnInit {
   }
 
   onTripTypeChanged(): void {
-    const returnControl = this.searchForm.controls.returningTimestamp;
+    const returnControl = this.searchForm.controls.returningDate;
     if (this.searchForm.controls.isOneway.value) {
       returnControl.clearValidators();
       returnControl.setValue('');
@@ -88,22 +90,24 @@ export class TripSearchComponent implements OnInit {
       return;
     }
 
-    const departureTimestamp = localDateTimeInZoneToIso(form.departureTimestamp, departureLocation.timezone);
-    const arrivalTimestamp = form.isOneway
-      ? departureTimestamp
-      : localDateTimeInZoneToIso(form.returningTimestamp, arrivalLocation.timezone);
-    if (!form.isOneway && Date.parse(arrivalTimestamp) <= Date.parse(departureTimestamp)) {
-      this.errorMessage = 'Return departure must be after the outbound departure.';
+    if (!form.isOneway && form.returningDate <= form.departureDate) {
+      this.errorMessage = 'Return departure date must be after the outbound departure date.';
       return;
     }
 
-    const request: TripRequest = {
+    const departureRange = localDateRangeInZoneToIso(form.departureDate, departureLocation.timezone);
+    const arrivalRange = form.isOneway
+      ? departureRange
+      : localDateRangeInZoneToIso(form.returningDate, arrivalLocation.timezone);
+    const request: TripSearchRequest = {
       countryOfDeparture: departureLocation.country,
       cityOfDeparture: departureLocation.city,
-      departureTimestamp,
+      departureTimestamp: departureRange.start,
+      departureTimestampEndExclusive: departureRange.endExclusive,
       countryOfArrival: arrivalLocation.country,
       cityOfArrival: arrivalLocation.city,
-      arrivalTimestamp,
+      arrivalTimestamp: arrivalRange.start,
+      arrivalTimestampEndExclusive: arrivalRange.endExclusive,
       isOneway: form.isOneway,
       tripClass: form.tripClass
     };
@@ -147,6 +151,7 @@ export class TripSearchComponent implements OnInit {
       next: () => {
         this.bookingSeat = null;
         this.infoMessage = `Seat ${pendingBooking.seat.column}${pendingBooking.seat.row} booked successfully.`;
+        this.detailsTrip = null;
         if (this.currentRequest) {
           this.loadResults(this.currentRequest);
         }
@@ -162,11 +167,23 @@ export class TripSearchComponent implements OnInit {
     this.pendingBooking = null;
   }
 
-  hasAvailableSeats(trip: Trip): boolean {
-    return trip.passengers.some(seat => seat.isAvailable);
+  availableSeatsCount(trip: Trip): number {
+    return availableSeatsCount(trip);
   }
 
-  private loadResults(request: TripRequest): void {
+  seatGridColumnCount(trip: Trip): number {
+    return seatGridColumnCount(trip);
+  }
+
+  seatsInPlaneOrder(trip: Trip): PassengerSeat[] {
+    return seatsInPlaneOrder(trip);
+  }
+
+  closeSeatDetails(): void {
+    this.detailsTrip = null;
+  }
+
+  private loadResults(request: TripSearchRequest): void {
     this.errorMessage = '';
     this.searching = true;
     this.results = [];
@@ -174,10 +191,12 @@ export class TripSearchComponent implements OnInit {
       next: response => {
         this.results = response.ONEWAY ?? response.BI_DIRECTIONAL ?? [];
         this.searching = false;
+        this.changeDetectorRef.markForCheck();
       },
       error: error => {
         this.errorMessage = apiErrorMessage(error, 'No matching trips were found.');
         this.searching = false;
+        this.changeDetectorRef.markForCheck();
       }
     });
   }

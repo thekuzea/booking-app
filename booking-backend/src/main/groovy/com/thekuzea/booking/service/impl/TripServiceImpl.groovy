@@ -14,6 +14,7 @@ import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.dto.TripResponseDto
 import com.thekuzea.booking.model.entity.PassengerSeat
 import com.thekuzea.booking.model.entity.Trip
+import com.thekuzea.booking.model.enums.TripClass
 import com.thekuzea.booking.model.enums.TripType
 import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
@@ -24,6 +25,8 @@ import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.model.mapper.TripMapper
 import com.thekuzea.booking.repository.TripRepository
 import com.thekuzea.booking.service.TripService
+
+import java.time.ZonedDateTime
 
 @Service
 @Transactional(readOnly = true)
@@ -49,9 +52,10 @@ class TripServiceImpl implements TripService {
   @Override
   Map<TripType, List<TripResponseDto>> getSpecifiedTrip(final TripDto trip) {
     final Map<TripType, List<TripResponseDto>> specifiedTrips = new EnumMap<>(TripType)
-    final List<Trip> tripsTo = tripRepository.searchSpecifiedTrip(
-        trip.getCountryOfDeparture(), trip.getCityOfDeparture(), trip.getDepartureTimestamp().toInstant(),
-        trip.getCountryOfArrival(), trip.getCityOfArrival(), trip.getTripClass()
+    final List<Trip> tripsTo = searchSpecifiedTrips(
+        trip.getCountryOfDeparture(), trip.getCityOfDeparture(), trip.getDepartureTimestamp(),
+        trip.getDepartureTimestampEndExclusive(), trip.getCountryOfArrival(), trip.getCityOfArrival(),
+        trip.getTripClass()
     )
 
     if (trip.getIsOneway()) {
@@ -63,9 +67,10 @@ class TripServiceImpl implements TripService {
       return specifiedTrips
     }
 
-    final List<Trip> tripsFrom = tripRepository.searchSpecifiedTrip(
-        trip.getCountryOfArrival(), trip.getCityOfArrival(), trip.getArrivalTimestamp().toInstant(),
-        trip.getCountryOfDeparture(), trip.getCityOfDeparture(), trip.getTripClass()
+    final List<Trip> tripsFrom = searchSpecifiedTrips(
+        trip.getCountryOfArrival(), trip.getCityOfArrival(), trip.getArrivalTimestamp(),
+        trip.getArrivalTimestampEndExclusive(), trip.getCountryOfDeparture(), trip.getCityOfDeparture(),
+        trip.getTripClass()
     )
 
     if (CollectionUtils.isEmpty(tripsTo) || CollectionUtils.isEmpty(tripsFrom)) {
@@ -188,6 +193,28 @@ class TripServiceImpl implements TripService {
 
   private List<TripResponseDto> toTripResponseDtoList(final List<Trip> trips) {
     return trips.collect { Trip trip -> tripMapper.toTripResponseDto(trip) }
+  }
+
+  private List<Trip> searchSpecifiedTrips(
+      final String countryOfDeparture,
+      final String cityOfDeparture,
+      final ZonedDateTime departureTimestamp,
+      final ZonedDateTime departureTimestampEndExclusive,
+      final String countryOfArrival,
+      final String cityOfArrival,
+      final TripClass tripClass
+  ) {
+    if (departureTimestampEndExclusive == null) {
+      return tripRepository.searchSpecifiedTrip(
+          countryOfDeparture, cityOfDeparture, departureTimestamp.toInstant(),
+          countryOfArrival, cityOfArrival, tripClass
+      )
+    }
+
+    return tripRepository.searchSpecifiedTripsInDateRange(
+        countryOfDeparture, cityOfDeparture, departureTimestamp.toInstant(),
+        departureTimestampEndExclusive.toInstant(), countryOfArrival, cityOfArrival, tripClass
+    )
   }
 
   private boolean tripOverlapsExistingTrip(final Trip trip) {

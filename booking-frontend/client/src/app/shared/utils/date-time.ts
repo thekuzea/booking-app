@@ -28,3 +28,15 @@ export function localDateTimeInZoneToIso(value: string, timeZone: string): strin
 
   return new Date(timestamp).toISOString();
 }
+
+export function localDateRangeInZoneToIso(
+  date: string,
+  timeZone: string
+): { start: string; endExclusive: string } {
+  const [year, month, day] = date.split('-').map(Number);
+  const nextDate = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  return {
+    start: localDateTimeInZoneToIso(`${date}T00:00`, timeZone),
+    endExclusive: localDateTimeInZoneToIso(`${nextDate}T00:00`, timeZone)
+  };
+}
