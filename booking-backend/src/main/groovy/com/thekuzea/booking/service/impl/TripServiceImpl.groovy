@@ -155,6 +155,15 @@ class TripServiceImpl implements TripService {
       throw new PassengerSeatAlreadyBookedException(booking.getColumn(), booking.getRow())
     }
 
+    if (trip.getPassengerSeats() != null) {
+      for (final PassengerSeat seat : trip.getPassengerSeats()) {
+        if (seat.getAssignedProfileUsername() == booking.getProfileId()) {
+          seat.setAssignedProfileUsername(null)
+          seat.setIsAvailable(true)
+        }
+      }
+    }
+
     selectedSeat.setAssignedProfileUsername(booking.getProfileId())
     selectedSeat.setIsAvailable(false)
     tripRepository.save(trip)

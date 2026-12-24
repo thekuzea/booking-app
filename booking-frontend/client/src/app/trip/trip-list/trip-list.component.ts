@@ -23,6 +23,7 @@ export class TripListComponent implements OnInit {
   loading = false;
   bookingSeat: string | null = null;
   detailsTrip: Trip | null = null;
+  pendingBooking: { trip: Trip; seat: PassengerSeat; replacesExistingSeat: boolean } | null = null;
 
   get totalPages(): number {
     return this.totalItems ? Math.ceil(this.totalItems / this.pageSize) : 1;
@@ -95,18 +96,35 @@ export class TripListComponent implements OnInit {
       return;
     }
 
+    this.pendingBooking = {
+      trip,
+      seat,
+      replacesExistingSeat: trip.passengers.some(passenger =>
+        passenger.assignedProfileUsername === username)
+    };
+  }
+
+  confirmSeatBooking(): void {
+    const pendingBooking = this.pendingBooking;
+    const username = this.tokenStorage.getUsername();
+    if (!pendingBooking || !username || this.bookingSeat) {
+      return;
+    }
+
     this.errorMessage = '';
     this.infoMessage = '';
-    this.bookingSeat = `${trip.id}-${seat.column}${seat.row}`;
+    this.bookingSeat = `${pendingBooking.trip.id}-${pendingBooking.seat.column}${pendingBooking.seat.row}`;
+    this.pendingBooking = null;
     this.tripService.bookForProfile({
-      tripId: trip.id,
+      tripId: pendingBooking.trip.id,
       profileId: username,
-      column: seat.column,
-      row: seat.row
+      column: pendingBooking.seat.column,
+      row: pendingBooking.seat.row
     }).subscribe({
       next: () => {
         this.bookingSeat = null;
-        this.infoMessage = `Seat ${seat.column}${seat.row} booked successfully.`;
+        this.infoMessage = `Seat ${pendingBooking.seat.column}${pendingBooking.seat.row} booked successfully.`;
+        this.detailsTrip = null;
         this.changeDetectorRef.markForCheck();
         this.loadPage();
       },
@@ -116,5 +134,9 @@ export class TripListComponent implements OnInit {
         this.changeDetectorRef.markForCheck();
       }
     });
+  }
+
+  cancelSeatBooking(): void {
+    this.pendingBooking = null;
   }
 }

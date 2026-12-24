@@ -87,6 +87,35 @@ class TripServiceImplTest {
 
   @Test
   @DisplayName("""
+    GIVEN: A profile already has a seat on the trip
+    WHEN: Booking a different available seat
+    THEN: Release the previous seat and assign the new one
+    AND: Leave seats assigned to other profiles unchanged
+    """)
+  void bookForProfileReleasesPreviousSeatForProfile() {
+    final PassengerSeat previousSeat = new PassengerSeat(
+        column: 'A' as char, row: 1, isAvailable: false, assignedProfileUsername: "profile-1")
+    final PassengerSeat selectedSeat = new PassengerSeat(column: 'B' as char, row: 1, isAvailable: true)
+    final PassengerSeat otherProfileSeat = new PassengerSeat(
+        column: 'C' as char, row: 1, isAvailable: false, assignedProfileUsername: "profile-2")
+    final Trip trip = new Trip(id: "trip-1",
+        passengerSeats: [previousSeat, selectedSeat, otherProfileSeat] as Set)
+    when(tripRepository.findById("trip-1")).thenReturn(Optional.of(trip))
+
+    tripService.bookForProfile(new TripBookProfileDto(
+        tripId: "trip-1", profileId: "profile-1", column: "B", row: 1))
+
+    assertNull(previousSeat.getAssignedProfileUsername())
+    assertEquals(true, previousSeat.isAvailable)
+    assertEquals("profile-1", selectedSeat.getAssignedProfileUsername())
+    assertEquals(false, selectedSeat.isAvailable)
+    assertEquals("profile-2", otherProfileSeat.getAssignedProfileUsername())
+    assertEquals(false, otherProfileSeat.isAvailable)
+    verify(tripRepository).save(trip)
+  }
+
+  @Test
+  @DisplayName("""
     GIVEN: A requested page offset and size
     WHEN: Retrieving all trips
     THEN: Return paginated trip data

@@ -89,4 +89,26 @@
       </div>
     </article>
   </section>
+
+  <div *ngIf="pendingBooking as booking" class="seat-confirmation-backdrop" role="presentation"
+       (click)="cancelSeatBooking()" (keydown.escape)="cancelSeatBooking()">
+    <section class="seat-confirmation-dialog card p-4" role="dialog" aria-modal="true"
+             aria-labelledby="seat-confirmation-title" (click)="$event.stopPropagation()">
+      <h3 id="seat-confirmation-title">Confirm seat booking</h3>
+      <p>
+        Book seat {{ booking.seat.column }}{{ booking.seat.row }} for
+        {{ booking.trip.cityOfDeparture }} to {{ booking.trip.cityOfArrival }}?
+      </p>
+      <p *ngIf="booking.replacesExistingSeat">
+        Your current seat on this trip will be released.
+      </p>
+      <div class="d-flex justify-content-end gap-2">
+        <button class="btn btn-outline-secondary" type="button" (click)="cancelSeatBooking()">
+          Cancel
+        </button>
+        <button class="btn btn-primary" type="button" aria-label="Confirm seat booking"
+                (click)="confirmSeatBooking()">Confirm</button>
+      </div>
+    </section>
+  </div>
 </section>

@@ -5,7 +5,7 @@ import { RouterModule } from '@angular/router';
 import { Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PageableResponse } from '../../shared/models/pageable-response.model';
-import { Trip } from '../../shared/models/trip.model';
+import { Trip, TripBookingRequest } from '../../shared/models/trip.model';
 import { TokenStorage } from '../../shared/services/token.storage';
 import { TripService } from '../../shared/services/trip.service';
 import { TripListComponent } from './trip-list.component';
@@ -13,11 +13,13 @@ import { TripListComponent } from './trip-list.component';
 describe('TripListComponent', () => {
   let response: Subject<PageableResponse<Trip>>;
   let bookingResponse: Subject<void>;
+  let bookingRequests: TripBookingRequest[];
   let fixture: ComponentFixture<TripListComponent>;
 
   beforeEach(() => {
     response = new Subject<PageableResponse<Trip>>();
     bookingResponse = new Subject<void>();
+    bookingRequests = [];
     TestBed.configureTestingModule({
       declarations: [TripListComponent],
       imports: [CommonModule, RouterModule.forRoot([])],
@@ -27,7 +29,10 @@ describe('TripListComponent', () => {
           provide: TripService,
           useValue: {
             findAll: () => response.asObservable(),
-            bookForProfile: () => bookingResponse.asObservable()
+            bookForProfile: (booking: TripBookingRequest) => {
+              bookingRequests.push(booking);
+              return bookingResponse.asObservable();
+            }
           }
         },
         { provide: TokenStorage, useValue: { getUsername: () => 'traveler' } }
@@ -116,6 +121,17 @@ describe('TripListComponent', () => {
     })).toBe(4);
 
     seatButtons[0].click();
+    await fixture.whenStable();
+    expect(bookingRequests).toHaveLength(0);
+    expect(fixture.nativeElement.textContent).toContain('Confirm seat booking');
+    const confirmation = fixture.nativeElement.querySelector('[aria-label="Confirm seat booking"]') as HTMLButtonElement;
+    confirmation.click();
+    expect(bookingRequests).toEqual([{
+      tripId: 'trip-1',
+      profileId: 'traveler',
+      column: 'A',
+      row: 1
+    }]);
     bookingResponse.next();
     const updatedTrip: Trip = {
       ...trip,
@@ -128,8 +144,7 @@ describe('TripListComponent', () => {
     response.next({ offset: 0, size: 25, totalItems: 1, content: [updatedTrip] });
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('[role="dialog"]')).not.toBeNull();
-    const bookedSeat = fixture.nativeElement.querySelector('[aria-label="Seat A1 unavailable"]') as HTMLButtonElement;
-    expect(bookedSeat.disabled).toBe(true);
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Seat A1 booked successfully.');
   });
 });
