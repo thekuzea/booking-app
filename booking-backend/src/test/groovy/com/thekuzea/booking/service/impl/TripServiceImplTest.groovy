@@ -263,14 +263,14 @@ class TripServiceImplTest {
 
   @Test
   @DisplayName("""
-    GIVEN: A valid trip request with no duplicate
+    GIVEN: A valid trip request with no duplicate and a mapped entity with an ID
     WHEN: Saving the trip
     THEN: Return the mapped saved trip
-    AND: Persist the trip
+    AND: Insert a new trip without reusing its mapped ID
     """)
-  void saveReturnsDtoMappedFromSavedTrip() {
+  void saveInsertsTripWithoutReusingMappedId() {
     final TripDto request = tripRequest()
-    final Trip trip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
+    final Trip trip = new Trip(id: "existing-trip-id", countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set,
         plane: new Plane(id: "plane-1", numberOfRows: 1, numberOfColumns: 1))
@@ -281,14 +281,16 @@ class TripServiceImplTest {
     when(tripMapper.toTripEntity(request)).thenReturn(trip)
     when(tripRepository.existsMatchingTrip(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
-    when(tripRepository.save(any(Trip))).thenReturn(savedTrip)
+    when(tripRepository.insert(any(Trip))).thenReturn(savedTrip)
     when(tripMapper.toTripResponseDto(savedTrip)).thenReturn(response)
 
     final TripResponseDto result = tripService.save(request)
 
     assertEquals("trip-1", result.getId())
     assertEquals("A", result.getCityOfDeparture())
-    verify(tripRepository).save(any(Trip))
+    verify(tripRepository).insert(trip)
+    assertNull(trip.getId())
+    verify(tripRepository, never()).save(any(Trip))
   }
 
   @Test
@@ -306,7 +308,7 @@ class TripServiceImplTest {
     when(tripMapper.toTripEntity(any(TripDto))).thenReturn(trip)
     when(tripRepository.existsMatchingTrip(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
-    when(tripRepository.save(any(Trip))).thenReturn(new Trip(
+    when(tripRepository.insert(any(Trip))).thenReturn(new Trip(
         countryOfDeparture: "Country A", cityOfDeparture: "A", departureTimestamp: DEPARTURE_INSTANT,
         countryOfArrival: "Country B", cityOfArrival: "B", arrivalTimestamp: ARRIVAL_INSTANT,
         passengerSeats: [] as Set))
@@ -315,7 +317,7 @@ class TripServiceImplTest {
     tripService.save(tripDto)
 
     final ArgumentCaptor<Trip> tripCaptor = forClass(Trip)
-    verify(tripRepository).save(tripCaptor.capture())
+    verify(tripRepository).insert(tripCaptor.capture())
     final Set<PassengerSeat> seats = tripCaptor.getValue().getPassengerSeats()
     assertEquals(6, seats.size())
     assertEquals(["A", "B", "C"], seats.collect { it.getColumn().toString() }.unique().sort())

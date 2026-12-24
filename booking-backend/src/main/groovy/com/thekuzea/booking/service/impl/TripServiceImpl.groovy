@@ -79,6 +79,7 @@ class TripServiceImpl implements TripService {
   @Transactional
   TripResponseDto save(final TripDto tripDto) {
     final Trip trip = tripMapper.toTripEntity(tripDto)
+    trip.setId(null)
     trip.initializePassengerSeats()
 
     if (tripRepository.existsMatchingTrip(
@@ -88,7 +89,7 @@ class TripServiceImpl implements TripService {
       throw new TripAlreadyExistsException()
     }
 
-    final Trip savedTrip = tripRepository.save(trip)
+    final Trip savedTrip = tripRepository.insert(trip)
     return tripMapper.toTripResponseDto(savedTrip)
   }
 
