@@ -41,7 +41,7 @@ export class AddTripComponent implements OnInit {
 
   ngOnInit(): void {
     forkJoin({
-      locations: this.locationService.findAllItems(),
+      locations: this.locationService.findAllItems('city', 'asc'),
       planes: this.planeService.findAllItems()
     }).subscribe({
       next: ({ locations, planes }) => {

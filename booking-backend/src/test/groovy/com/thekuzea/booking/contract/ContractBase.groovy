@@ -23,6 +23,7 @@ import com.thekuzea.booking.service.TripService
 
 import static org.mockito.ArgumentMatchers.any
 import static org.mockito.ArgumentMatchers.anyInt
+import static org.mockito.ArgumentMatchers.anyString
 import static org.mockito.Mockito.when
 
 @SpringBootTest(properties = ['booking.security.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY='])
@@ -92,7 +93,7 @@ abstract class ContractBase {
   }
 
   void defineLocationServiceMocks() {
-    when(locationService.getAll(anyInt(), anyInt())).thenAnswer { invocation ->
+    when(locationService.getAll(anyInt(), anyInt(), anyString(), anyString())).thenAnswer { invocation ->
       new PageableResponseDto<LocationResponseDto>(
           offset: invocation.getArgument(0),
           size: invocation.getArgument(1),

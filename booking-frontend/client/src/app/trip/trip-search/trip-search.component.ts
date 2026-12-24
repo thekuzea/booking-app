@@ -40,7 +40,7 @@ export class TripSearchComponent implements OnInit {
 
   ngOnInit(): void {
     this.searchForm.controls.returningTimestamp.disable();
-    this.locationService.findAllItems().subscribe({
+    this.locationService.findAllItems('city', 'asc').subscribe({
       next: locations => {
         this.locations = locations;
         this.loadingLocations = false;

@@ -3,6 +3,7 @@ package com.thekuzea.booking.service.impl
 import groovy.transform.TupleConstructor
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -26,8 +27,14 @@ class LocationServiceImpl implements LocationService {
   private final PageableResponseMapper pageableResponseMapper
 
   @Override
-  PageableResponseDto<LocationResponseDto> getAll(final int offset, final int size) {
-    final PageRequest pageable = PageRequest.of(offset, size)
+  PageableResponseDto<LocationResponseDto> getAll(
+      final int offset,
+      final int size,
+      final String sortField,
+      final String sortOrder
+  ) {
+    final Sort.Direction direction = Sort.Direction.fromString(sortOrder)
+    final PageRequest pageable = PageRequest.of(offset, size, Sort.by(direction, sortField))
     final Page<LocationResponseDto> page = locationRepository.findAll(pageable)
         .map { Location location -> locationMapper.toLocationResponseDto(location) }
 

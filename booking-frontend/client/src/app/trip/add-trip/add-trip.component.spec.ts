@@ -16,6 +16,7 @@ describe('AddTripComponent', () => {
   let locations: Subject<Location[]>;
   let planes: Subject<Plane[]>;
   let overlapResponse: Subject<boolean>;
+  let findLocations: ReturnType<typeof vi.fn>;
   let saveTrip: ReturnType<typeof vi.fn>;
   let fixture: ComponentFixture<AddTripComponent>;
 
@@ -23,13 +24,14 @@ describe('AddTripComponent', () => {
     locations = new Subject<Location[]>();
     planes = new Subject<Plane[]>();
     overlapResponse = new Subject<boolean>();
+    findLocations = vi.fn(() => locations.asObservable());
     saveTrip = vi.fn();
     TestBed.configureTestingModule({
       declarations: [AddTripComponent],
       imports: [CommonModule, ReactiveFormsModule, RouterModule.forRoot([])],
       providers: [
         provideZonelessChangeDetection(),
-        { provide: LocationService, useValue: { findAllItems: () => locations.asObservable() } },
+        { provide: LocationService, useValue: { findAllItems: findLocations } },
         { provide: PlaneService, useValue: { findAllItems: () => planes.asObservable() } },
         {
           provide: TripService,
@@ -46,6 +48,7 @@ describe('AddTripComponent', () => {
 
   it('renders locations when the asynchronous response arrives', async () => {
     expect(fixture.nativeElement.textContent).toContain('Loading locations and planes...');
+    expect(findLocations).toHaveBeenCalledWith('city', 'asc');
 
     locations.next([{ id: 'location-1', city: 'City A', country: 'Country A', timezone: 'UTC' }]);
     locations.complete();

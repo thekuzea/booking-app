@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Location, Trip, TripBookingRequest } from '../../shared/models/trip.model';
 import { LocationService } from '../../shared/services/location.service';
 import { TokenStorage } from '../../shared/services/token.storage';
@@ -14,18 +14,20 @@ describe('TripSearchComponent', () => {
   let locations: Subject<Location[]>;
   let bookingResponse: Subject<void>;
   let bookingRequests: TripBookingRequest[];
+  let findLocations: ReturnType<typeof vi.fn>;
   let fixture: ComponentFixture<TripSearchComponent>;
 
   beforeEach(() => {
     locations = new Subject<Location[]>();
     bookingResponse = new Subject<void>();
     bookingRequests = [];
+    findLocations = vi.fn(() => locations.asObservable());
     TestBed.configureTestingModule({
       declarations: [TripSearchComponent],
       imports: [CommonModule, ReactiveFormsModule],
       providers: [
         provideZonelessChangeDetection(),
-        { provide: LocationService, useValue: { findAllItems: () => locations.asObservable() } },
+        { provide: LocationService, useValue: { findAllItems: findLocations } },
         { provide: TokenStorage, useValue: { getUsername: () => 'traveler' } },
         {
           provide: TripService,
@@ -47,6 +49,7 @@ describe('TripSearchComponent', () => {
 
   it('renders locations when the asynchronous response arrives', async () => {
     expect(fixture.nativeElement.textContent).toContain('Loading locations...');
+    expect(findLocations).toHaveBeenCalledWith('city', 'asc');
 
     locations.next([{ id: 'location-1', city: 'City A', country: 'Country A', timezone: 'UTC' }]);
     locations.complete();

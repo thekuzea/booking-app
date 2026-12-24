@@ -56,7 +56,9 @@ describe('frontend HTTP services', () => {
     const request = http.expectOne(
       item => item.url === 'http://localhost:8080/locations' &&
         item.params.get('offset') === '2' &&
-        item.params.get('size') === '20'
+        item.params.get('size') === '20' &&
+        item.params.get('sortField') === 'city' &&
+        item.params.get('sortOrder') === 'asc'
     );
     expect(request.request.method).toBe('GET');
     request.flush({ offset: 2, size: 20, totalItems: 0, content: [] });
@@ -67,7 +69,9 @@ describe('frontend HTTP services', () => {
     TestBed.inject(LocationService).findAllItems().subscribe(items => result = items);
     const first = http.expectOne(
       item => item.url === 'http://localhost:8080/locations' &&
-        item.params.get('offset') === '0'
+        item.params.get('offset') === '0' &&
+        item.params.get('sortField') === 'city' &&
+        item.params.get('sortOrder') === 'asc'
     );
     first.flush({
       offset: 0,
@@ -77,7 +81,9 @@ describe('frontend HTTP services', () => {
     });
     const second = http.expectOne(
       item => item.url === 'http://localhost:8080/locations' &&
-        item.params.get('offset') === '1'
+        item.params.get('offset') === '1' &&
+        item.params.get('sortField') === 'city' &&
+        item.params.get('sortOrder') === 'asc'
     );
     second.flush({
       offset: 1,

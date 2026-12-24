@@ -24,9 +24,12 @@ class LocationController {
   @GetMapping
   ResponseEntity<PageableResponseDto<LocationResponseDto>> getAll(
       @RequestParam(name = "offset", required = false, defaultValue = "0") final int offset,
-      @RequestParam(name = "size", required = false, defaultValue = "25") final int size
+      @RequestParam(name = "size", required = false, defaultValue = "25") final int size,
+      @RequestParam(name = "sortField", required = false, defaultValue = "city") final String sortField,
+      @RequestParam(name = "sortOrder", required = false, defaultValue = "asc") final String sortOrder
   ) {
-    final PageableResponseDto<LocationResponseDto> page = locationService.getAll(offset, size)
+    final PageableResponseDto<LocationResponseDto> page =
+        locationService.getAll(offset, size, sortField, sortOrder)
     return ResponseEntity.status(HttpStatus.OK).body(page)
   }
 }

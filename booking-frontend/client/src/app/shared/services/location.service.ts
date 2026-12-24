@@ -10,12 +10,17 @@ import { fetchAllPages } from '../utils/pagination';
 export class LocationService {
   private readonly http = inject(HttpClient);
 
-  findAll(offset = 0, size = 100): Observable<PageableResponse<Location>> {
-    const params = new HttpParams().set('offset', offset).set('size', size);
+  findAll(offset = 0, size = 100, sortField = 'city', sortOrder = 'asc'):
+    Observable<PageableResponse<Location>> {
+    const params = new HttpParams()
+      .set('offset', offset)
+      .set('size', size)
+      .set('sortField', sortField)
+      .set('sortOrder', sortOrder);
     return this.http.get<PageableResponse<Location>>(`${environment.apiUrl}/locations`, { params });
   }
 
-  findAllItems(): Observable<Location[]> {
-    return fetchAllPages((offset, size) => this.findAll(offset, size));
+  findAllItems(sortField = 'city', sortOrder = 'asc'): Observable<Location[]> {
+    return fetchAllPages((offset, size) => this.findAll(offset, size, sortField, sortOrder));
   }
 }
