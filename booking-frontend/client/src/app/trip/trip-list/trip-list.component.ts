@@ -22,6 +22,7 @@ export class TripListComponent implements OnInit {
   infoMessage = '';
   loading = false;
   bookingSeat: string | null = null;
+  detailsTrip: Trip | null = null;
 
   get totalPages(): number {
     return this.totalItems ? Math.ceil(this.totalItems / this.pageSize) : 1;
@@ -36,7 +37,11 @@ export class TripListComponent implements OnInit {
     this.errorMessage = '';
     this.tripService.findAll(offset, this.pageSize).subscribe({
       next: response => {
+        const detailsTripId = this.detailsTrip?.id;
         this.trips = response.content;
+        this.detailsTrip = detailsTripId
+          ? this.trips.find(trip => trip.id === detailsTripId) ?? null
+          : null;
         this.offset = response.offset;
         this.totalItems = response.totalItems;
         this.loading = false;
@@ -62,8 +67,26 @@ export class TripListComponent implements OnInit {
     }
   }
 
-  hasAvailableSeats(trip: Trip): boolean {
-    return trip.passengers.some(seat => seat.isAvailable);
+  availableSeatsCount(trip: Trip): number {
+    return trip.passengers.filter(seat => seat.isAvailable).length;
+  }
+
+  seatGridColumnCount(trip: Trip): number {
+    const configuredColumns = trip.plane?.numberOfColumns;
+    if (configuredColumns && configuredColumns > 0) {
+      return configuredColumns;
+    }
+
+    return Math.max(1, new Set(trip.passengers.map(seat => seat.column)).size);
+  }
+
+  seatsInPlaneOrder(trip: Trip): PassengerSeat[] {
+    return [...trip.passengers]
+      .sort((first, second) => first.row - second.row || first.column.localeCompare(second.column));
+  }
+
+  closeSeatDetails(): void {
+    this.detailsTrip = null;
   }
 
   bookSeat(trip: Trip, seat: PassengerSeat): void {

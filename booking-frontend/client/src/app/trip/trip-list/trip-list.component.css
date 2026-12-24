@@ -1,0 +1,22 @@
+.seat-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 50%);
+}
+
+.seat-dialog {
+  width: min(100%, 520px);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+}
+
+.seat-grid {
+  display: grid;
+  gap: 0.5rem;
+  overflow-x: auto;
+}

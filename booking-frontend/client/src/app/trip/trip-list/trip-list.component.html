@@ -16,19 +16,40 @@
       Arrival: {{ trip.arrivalTimestamp }}
       <span *ngIf="trip.plane">| Plane: {{ trip.plane.name }}</span>
     </p>
-    <div>
-      <span class="me-2">Available seats:</span>
-      <ng-container *ngFor="let seat of trip.passengers">
-        <button *ngIf="seat.isAvailable" class="btn btn-sm btn-outline-primary m-1" type="button"
-                [disabled]="bookingSeat !== null"
-                [attr.aria-label]="'Book seat ' + seat.column + seat.row"
+    <div class="d-flex align-items-center gap-2">
+      <span>Available seats: {{ availableSeatsCount(trip) }}</span>
+      <button class="btn btn-sm btn-outline-primary" type="button"
+              [attr.aria-label]="'View available seats for trip from ' + trip.cityOfDeparture + ' to ' + trip.cityOfArrival"
+              (click)="detailsTrip = trip">
+        Details
+      </button>
+    </div>
+  </article>
+
+  <div *ngIf="detailsTrip as trip" class="seat-dialog-backdrop" role="presentation"
+       (click)="closeSeatDetails()" (keydown.escape)="closeSeatDetails()">
+    <section class="seat-dialog card p-4" role="dialog" aria-modal="true" aria-labelledby="seat-dialog-title"
+             (click)="$event.stopPropagation()">
+      <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+        <h3 id="seat-dialog-title" class="mb-0">Available seats</h3>
+        <button class="btn btn-sm btn-outline-secondary" type="button"
+                aria-label="Close available seats" (click)="closeSeatDetails()">Close</button>
+      </div>
+      <p>{{ trip.cityOfDeparture }} to {{ trip.cityOfArrival }}</p>
+      <div *ngIf="trip.passengers.length > 0; else noSeats" class="seat-grid"
+           [style.grid-template-columns]="'repeat(' + seatGridColumnCount(trip) + ', minmax(3rem, 1fr))'">
+        <button *ngFor="let seat of seatsInPlaneOrder(trip)"
+                class="btn btn-sm" [class.btn-outline-primary]="seat.isAvailable"
+                [class.btn-outline-secondary]="!seat.isAvailable" type="button"
+                [disabled]="bookingSeat !== null || !seat.isAvailable"
+                [attr.aria-label]="seat.isAvailable ? 'Book seat ' + seat.column + seat.row : 'Seat ' + seat.column + seat.row + ' unavailable'"
                 (click)="bookSeat(trip, seat)">
           {{ seat.column }}{{ seat.row }}
         </button>
-      </ng-container>
-      <span *ngIf="!hasAvailableSeats(trip)">No available seats.</span>
-    </div>
-  </article>
+      </div>
+      <ng-template #noSeats><p>No seats found.</p></ng-template>
+    </section>
+  </div>
 
   <nav class="d-flex justify-content-between mt-4" aria-label="Trip pages">
     <button class="btn btn-outline-secondary" type="button" [disabled]="loading || offset === 0"
