@@ -28,6 +28,7 @@ The repository is a Gradle multi-project build. The relevant modules are:
 | `booking-backend` | Groovy / Spring Boot REST API, business logic, security, and MongoDB access. |
 | `booking-db` | Liquibase changelog and MongoDB database updates. |
 | `booking-frontend` | Angular UI, browser-side auth, forms, routing, and static-resource packaging. |
+| `booking-atf` | Cucumber/Gherkin browser end-to-end flows using Playwright. |
 
 Within `booking-backend`, HTTP controllers delegate to services; services
 implement application rules and use Spring Data MongoDB repositories for
@@ -177,3 +178,31 @@ Spring Boot resources:
 ./gradlew :booking-frontend:buildAngular
 ./gradlew :booking-frontend:bootRun
 ```
+
+## End-to-end tests
+
+`booking-atf` runs Groovy step definitions for Cucumber/Gherkin browser flows
+through the Angular UI and backend using Playwright. Start the frontend,
+backend, and a test MongoDB replica set separately; the module does not start
+services or apply database migrations. The frontend must be configured to call
+the same backend selected for the tests.
+
+Install the Playwright Chromium browser once:
+
+```shell
+./gradlew :booking-atf:installBrowsers
+```
+
+Run the end-to-end scenarios:
+
+```shell
+./gradlew :booking-atf:e2eTest
+```
+
+The default frontend and backend URLs are `http://localhost:8085` and
+`http://localhost:8080`. Override them with Gradle properties
+(`-PatfFrontendUrl=... -PatfBackendUrl=...`) or the `ATF_FRONTEND_URL` and
+`ATF_BACKEND_URL` environment variables. When using non-default URLs, configure
+the frontend's API URL and the backend's allowed CORS origin to match. The
+initial scenario creates a uniquely named traveler account in the configured
+test database.

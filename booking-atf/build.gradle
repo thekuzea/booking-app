@@ -1,0 +1,59 @@
+apply plugin: 'groovy'
+
+group = 'com.thekuzea.booking'
+version = '0.1.0'
+
+java {
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(21)
+  }
+}
+
+repositories {
+  mavenCentral()
+}
+
+dependencies {
+  implementation 'org.apache.groovy:groovy:4.0.29'
+
+  testImplementation 'com.microsoft.playwright:playwright:1.52.0'
+  testImplementation 'io.cucumber:cucumber-java:7.22.1'
+  testImplementation 'io.cucumber:cucumber-junit-platform-engine:7.22.1'
+  testImplementation 'org.junit.jupiter:junit-jupiter:5.12.2'
+  testImplementation 'org.junit.platform:junit-platform-suite:1.12.2'
+}
+
+tasks.named('test', Test) {
+  useJUnitPlatform()
+  exclude '**/RunCucumberTest.class'
+}
+
+tasks.register('e2eTest', Test) {
+  description = 'Runs the Cucumber browser end-to-end flows.'
+  group = 'verification'
+  outputs.upToDateWhen { false }
+  testClassesDirs = sourceSets.test.output.classesDirs
+  classpath = sourceSets.test.runtimeClasspath
+  useJUnitPlatform()
+  include '**/RunCucumberTest.class'
+
+  systemProperty 'booking.atf.frontend.url',
+      providers.gradleProperty('atfFrontendUrl')
+          .orElse(providers.environmentVariable('ATF_FRONTEND_URL'))
+          .orElse('http://localhost:8085')
+          .get()
+  systemProperty 'booking.atf.backend.url',
+      providers.gradleProperty('atfBackendUrl')
+          .orElse(providers.environmentVariable('ATF_BACKEND_URL'))
+          .orElse('http://localhost:8080')
+          .get()
+}
+
+tasks.register('installBrowsers', JavaExec) {
+  description = 'Installs the Chromium browser used by the E2E flows.'
+  group = 'verification'
+  dependsOn tasks.named('testClasses')
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'com.microsoft.playwright.CLI'
+  args = ['install', 'chromium']
+}
