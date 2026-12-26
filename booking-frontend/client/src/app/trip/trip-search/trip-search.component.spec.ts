@@ -4,7 +4,8 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { of, Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Location, Trip, TripBookingRequest, TripSearchResults } from '../../shared/models/trip.model';
+import { PageableResponse } from '../../shared/models/pageable-response.model';
+import { Location, Trip, TripBookingRequest } from '../../shared/models/trip.model';
 import { LocationService } from '../../shared/services/location.service';
 import { TokenStorage } from '../../shared/services/token.storage';
 import { TripService } from '../../shared/services/trip.service';
@@ -23,7 +24,7 @@ describe('TripSearchComponent', () => {
     bookingResponse = new Subject<void>();
     bookingRequests = [];
     findLocations = vi.fn(() => locations.asObservable());
-    searchTrips = vi.fn(() => of({ ONEWAY: [] }));
+    searchTrips = vi.fn(() => of({ offset: 0, size: 25, totalItems: 0, content: [] }));
     TestBed.configureTestingModule({
       declarations: [TripSearchComponent],
       imports: [CommonModule, ReactiveFormsModule],
@@ -49,6 +50,21 @@ describe('TripSearchComponent', () => {
   });
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('requires journey type and locations but leaves dates and class optional', () => {
+    const form = fixture.componentInstance.searchForm;
+    form.patchValue({ departureLocationId: 'location-1', arrivalLocationId: 'location-2' });
+
+    expect(form.controls.departureDate.valid).toBe(true);
+    expect(form.controls.returningDate.errors).toBeNull();
+    expect(form.controls.returningDate.disabled).toBe(true);
+    expect(form.controls.tripClass.valid).toBe(true);
+    expect(form.controls.isOneway.valid).toBe(false);
+
+    form.controls.isOneway.setValue(true);
+    expect(form.controls.isOneway.valid).toBe(true);
+    expect(form.valid).toBe(true);
+  });
 
   it('renders locations when the asynchronous response arrives', async () => {
     expect(fixture.nativeElement.textContent).toContain('Loading locations...');
@@ -122,15 +138,54 @@ describe('TripSearchComponent', () => {
       departureTimestampEndExclusive: '2026-03-09T04:00:00.000Z',
       countryOfArrival: 'Country B',
       cityOfArrival: 'City B',
-      arrivalTimestamp: '2026-03-08T05:00:00.000Z',
-      arrivalTimestampEndExclusive: '2026-03-09T04:00:00.000Z',
       isOneway: true,
       tripClass: 'ECONOMY'
+    }, 0, 25);
+  });
+
+  it('submits a search with only journey type and locations', () => {
+    locations.next([
+      { id: 'location-1', city: 'City A', country: 'Country A', timezone: 'UTC' },
+      { id: 'location-2', city: 'City B', country: 'Country B', timezone: 'UTC' }
+    ]);
+    fixture.componentInstance.searchForm.patchValue({
+      departureLocationId: 'location-1',
+      arrivalLocationId: 'location-2',
+      isOneway: true
     });
+
+    fixture.componentInstance.submit();
+
+    expect(searchTrips).toHaveBeenCalledWith({
+      countryOfDeparture: 'Country A',
+      cityOfDeparture: 'City A',
+      countryOfArrival: 'Country B',
+      cityOfArrival: 'City B',
+      isOneway: true
+    }, 0, 25);
+  });
+
+  it('loads the next page of pageable search results', () => {
+    searchTrips.mockReturnValue(of({ offset: 0, size: 25, totalItems: 26, content: [] }));
+    locations.next([
+      { id: 'location-1', city: 'City A', country: 'Country A', timezone: 'UTC' },
+      { id: 'location-2', city: 'City B', country: 'Country B', timezone: 'UTC' }
+    ]);
+    fixture.componentInstance.searchForm.patchValue({
+      departureLocationId: 'location-1',
+      arrivalLocationId: 'location-2',
+      isOneway: true
+    });
+
+    fixture.componentInstance.submit();
+    fixture.componentInstance.nextPage();
+
+    expect(searchTrips).toHaveBeenNthCalledWith(1, expect.any(Object), 0, 25);
+    expect(searchTrips).toHaveBeenNthCalledWith(2, expect.any(Object), 1, 25);
   });
 
   it('renders results when the asynchronous search response arrives', async () => {
-    const response = new Subject<TripSearchResults>();
+    const response = new Subject<PageableResponse<Trip>>();
     searchTrips.mockReturnValue(response.asObservable());
     locations.next([
       { id: 'location-1', city: 'City A', country: 'Country A', timezone: 'UTC' },
@@ -148,7 +203,10 @@ describe('TripSearchComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('City A, Country A to City B, Country B');
 
     response.next({
-      ONEWAY: [{
+      offset: 0,
+      size: 25,
+      totalItems: 1,
+      content: [{
         id: 'trip-1',
         countryOfDeparture: 'Country A',
         cityOfDeparture: 'City A',
@@ -182,7 +240,7 @@ describe('TripSearchComponent', () => {
       ],
       plane: { id: 'plane-1', name: 'Plane A', numberOfRows: 10, numberOfColumns: 6 }
     };
-    searchTrips.mockReturnValue(of({ ONEWAY: [trip] }));
+    searchTrips.mockReturnValue(of({ offset: 0, size: 25, totalItems: 1, content: [trip] }));
     locations.next([
       { id: 'location-1', city: 'City A', country: 'Country A', timezone: 'UTC' },
       { id: 'location-2', city: 'City B', country: 'Country B', timezone: 'UTC' }

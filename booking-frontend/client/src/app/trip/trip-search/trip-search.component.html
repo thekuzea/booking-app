@@ -29,12 +29,12 @@
     <fieldset class="mb-3">
       <legend class="col-form-label pt-0">Journey type</legend>
       <label class="form-check form-check-inline">
-        <input class="form-check-input" type="radio" [value]="true" formControlName="isOneway"
+        <input class="form-check-input" type="radio" [value]="true" formControlName="isOneway" required
                (change)="onTripTypeChanged()">
         <span class="form-check-label">One-way</span>
       </label>
       <label class="form-check form-check-inline">
-        <input class="form-check-input" type="radio" [value]="false" formControlName="isOneway"
+        <input class="form-check-input" type="radio" [value]="false" formControlName="isOneway" required
                (change)="onTripTypeChanged()">
         <span class="form-check-label">Return</span>
       </label>
@@ -52,6 +52,7 @@
       <div class="col-md-6 mb-3">
         <label class="form-label" for="tripClass">Class</label>
         <select class="form-select" id="tripClass" formControlName="tripClass">
+          <option value="">Any class</option>
           <option value="ECONOMY">Economy</option>
           <option value="BUSINESS">Business</option>
         </select>
@@ -63,8 +64,9 @@
     </button>
   </form>
 
-  <section class="mt-4" *ngIf="results.length">
+  <section class="mt-4" *ngIf="hasSearched">
     <h3>Matching trips</h3>
+    <p *ngIf="!searching && results.length === 0">No matching trips found.</p>
     <article class="card p-3 mb-3" *ngFor="let trip of results">
       <h4>{{ trip.cityOfDeparture }}, {{ trip.countryOfDeparture }} to
         {{ trip.cityOfArrival }}, {{ trip.countryOfArrival }}</h4>
@@ -82,6 +84,14 @@
         </button>
       </div>
     </article>
+    <nav class="d-flex justify-content-between mt-4" aria-label="Search result pages">
+      <button class="btn btn-outline-secondary" type="button" [disabled]="searching || offset === 0"
+              (click)="previousPage()">Previous</button>
+      <span>Page {{ offset + 1 }} of {{ totalPages }}</span>
+      <button class="btn btn-outline-secondary" type="button"
+              [disabled]="searching || (offset + 1) * pageSize >= totalItems"
+              (click)="nextPage()">Next</button>
+    </nav>
   </section>
 
   <div *ngIf="detailsTrip as trip" class="seat-dialog-backdrop" role="presentation"

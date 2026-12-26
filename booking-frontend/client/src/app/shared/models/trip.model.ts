@@ -38,16 +38,17 @@ export interface TripRequest {
   planeId?: string;
 }
 
-export interface TripSearchRequest extends Omit<TripRequest, 'departureTimestamp' | 'arrivalTimestamp'> {
-  departureTimestamp: string;
-  departureTimestampEndExclusive: string;
-  arrivalTimestamp: string;
-  arrivalTimestampEndExclusive: string;
-}
-
-export interface TripSearchResults {
-  ONEWAY?: Trip[];
-  BI_DIRECTIONAL?: Trip[];
+export interface TripSearchRequest {
+  countryOfDeparture: string;
+  cityOfDeparture: string;
+  countryOfArrival: string;
+  cityOfArrival: string;
+  isOneway: boolean;
+  departureTimestamp?: string;
+  departureTimestampEndExclusive?: string;
+  arrivalTimestamp?: string;
+  arrivalTimestampEndExclusive?: string;
+  tripClass?: 'ECONOMY' | 'BUSINESS';
 }
 
 export interface TripBookingRequest {

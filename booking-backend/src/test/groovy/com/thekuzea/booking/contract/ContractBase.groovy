@@ -14,7 +14,7 @@ import com.thekuzea.booking.model.dto.PageableResponseDto
 import com.thekuzea.booking.model.dto.PlaneResponseDto
 import com.thekuzea.booking.model.dto.RegistrationProfileResponseDto
 import com.thekuzea.booking.model.dto.TripResponseDto
-import com.thekuzea.booking.model.enums.TripType
+import com.thekuzea.booking.model.dto.TripSearchDto
 import com.thekuzea.booking.service.AuthenticationService
 import com.thekuzea.booking.service.LocationService
 import com.thekuzea.booking.service.PlaneService
@@ -113,7 +113,14 @@ abstract class ContractBase {
       )
     }
 
-    when(tripService.getSpecifiedTrip(any())).thenReturn([(TripType.ONEWAY): [sampleTrip()]])
+    when(tripService.getSpecifiedTrip(any(TripSearchDto), anyInt(), anyInt())).thenAnswer { invocation ->
+      new PageableResponseDto<TripResponseDto>(
+          offset: invocation.getArgument(1),
+          size: invocation.getArgument(2),
+          totalItems: 1,
+          content: [sampleTrip()]
+      )
+    }
     when(tripService.save(any())).thenReturn(sampleTrip())
     when(tripService.update(any(), any())).thenReturn(sampleTrip())
   }

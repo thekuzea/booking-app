@@ -22,23 +22,31 @@ export class TripSearchComponent implements OnInit {
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   locations: Location[] = [];
   results: Trip[] = [];
+  readonly pageSize = 25;
+  offset = 0;
+  totalItems = 0;
   errorMessage = '';
   infoMessage = '';
   loadingLocations = true;
   searching = false;
   bookingSeat: string | null = null;
   detailsTrip: Trip | null = null;
+  hasSearched = false;
   pendingBooking: { trip: Trip; seat: PassengerSeat; replacesExistingSeat: boolean } | null = null;
   private currentRequest: TripSearchRequest | null = null;
 
   readonly searchForm = this.formBuilder.nonNullable.group({
     departureLocationId: ['', Validators.required],
     arrivalLocationId: ['', Validators.required],
-    departureDate: ['', Validators.required],
+    departureDate: [''],
     returningDate: [''],
-    isOneway: [true],
-    tripClass: ['ECONOMY' as 'ECONOMY' | 'BUSINESS', Validators.required]
+    isOneway: [null as boolean | null, Validators.required],
+    tripClass: ['' as '' | 'ECONOMY' | 'BUSINESS']
   });
+
+  get totalPages(): number {
+    return this.totalItems ? Math.ceil(this.totalItems / this.pageSize) : 1;
+  }
 
   ngOnInit(): void {
     this.searchForm.controls.returningDate.disable();
@@ -61,12 +69,10 @@ export class TripSearchComponent implements OnInit {
 
   onTripTypeChanged(): void {
     const returnControl = this.searchForm.controls.returningDate;
-    if (this.searchForm.controls.isOneway.value) {
-      returnControl.clearValidators();
+    if (this.searchForm.controls.isOneway.value === true) {
       returnControl.setValue('');
       returnControl.disable();
     } else {
-      returnControl.setValidators(Validators.required);
       returnControl.enable();
     }
     returnControl.updateValueAndValidity();
@@ -79,6 +85,10 @@ export class TripSearchComponent implements OnInit {
     }
 
     const form = this.searchForm.getRawValue();
+    if (form.isOneway === null) {
+      return;
+    }
+
     const departureLocation = this.locations.find(location => location.id === form.departureLocationId);
     const arrivalLocation = this.locations.find(location => location.id === form.arrivalLocationId);
     if (!departureLocation || !arrivalLocation) {
@@ -90,31 +100,49 @@ export class TripSearchComponent implements OnInit {
       return;
     }
 
-    if (!form.isOneway && form.returningDate <= form.departureDate) {
+    if (!form.isOneway && form.departureDate && form.returningDate
+        && form.returningDate <= form.departureDate) {
       this.errorMessage = 'Return departure date must be after the outbound departure date.';
       return;
     }
 
-    const departureRange = localDateRangeInZoneToIso(form.departureDate, departureLocation.timezone);
-    const arrivalRange = form.isOneway
-      ? departureRange
-      : localDateRangeInZoneToIso(form.returningDate, arrivalLocation.timezone);
     const request: TripSearchRequest = {
       countryOfDeparture: departureLocation.country,
       cityOfDeparture: departureLocation.city,
-      departureTimestamp: departureRange.start,
-      departureTimestampEndExclusive: departureRange.endExclusive,
       countryOfArrival: arrivalLocation.country,
       cityOfArrival: arrivalLocation.city,
-      arrivalTimestamp: arrivalRange.start,
-      arrivalTimestampEndExclusive: arrivalRange.endExclusive,
-      isOneway: form.isOneway,
-      tripClass: form.tripClass
+      isOneway: form.isOneway
     };
+    if (form.departureDate) {
+      const departureRange = localDateRangeInZoneToIso(form.departureDate, departureLocation.timezone);
+      request.departureTimestamp = departureRange.start;
+      request.departureTimestampEndExclusive = departureRange.endExclusive;
+    }
+    if (!form.isOneway && form.returningDate) {
+      const returnRange = localDateRangeInZoneToIso(form.returningDate, arrivalLocation.timezone);
+      request.arrivalTimestamp = returnRange.start;
+      request.arrivalTimestampEndExclusive = returnRange.endExclusive;
+    }
+    if (form.tripClass) {
+      request.tripClass = form.tripClass;
+    }
 
     this.currentRequest = request;
+    this.hasSearched = true;
     this.infoMessage = '';
-    this.loadResults(request);
+    this.loadResults(request, 0);
+  }
+
+  previousPage(): void {
+    if (this.currentRequest && this.offset > 0) {
+      this.loadResults(this.currentRequest, this.offset - 1);
+    }
+  }
+
+  nextPage(): void {
+    if (this.currentRequest && (this.offset + 1) * this.pageSize < this.totalItems) {
+      this.loadResults(this.currentRequest, this.offset + 1);
+    }
   }
 
   bookSeat(trip: Trip, seat: PassengerSeat): void {
@@ -153,7 +181,7 @@ export class TripSearchComponent implements OnInit {
         this.infoMessage = `Seat ${pendingBooking.seat.column}${pendingBooking.seat.row} booked successfully.`;
         this.detailsTrip = null;
         if (this.currentRequest) {
-          this.loadResults(this.currentRequest);
+          this.loadResults(this.currentRequest, this.offset);
         }
       },
       error: error => {
@@ -183,13 +211,15 @@ export class TripSearchComponent implements OnInit {
     this.detailsTrip = null;
   }
 
-  private loadResults(request: TripSearchRequest): void {
+  private loadResults(request: TripSearchRequest, offset: number): void {
     this.errorMessage = '';
     this.searching = true;
     this.results = [];
-    this.tripService.getSpecified(request).subscribe({
+    this.tripService.getSpecified(request, offset, this.pageSize).subscribe({
       next: response => {
-        this.results = response.ONEWAY ?? response.BI_DIRECTIONAL ?? [];
+        this.results = response.content;
+        this.offset = response.offset;
+        this.totalItems = response.totalItems;
         this.searching = false;
         this.changeDetectorRef.markForCheck();
       },

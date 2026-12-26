@@ -13,6 +13,7 @@ import org.springframework.data.domain.PageRequest
 
 import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.dto.PageableResponseDto
+import com.thekuzea.booking.model.dto.TripSearchDto
 import com.thekuzea.booking.model.dto.TripResponseDto
 import com.thekuzea.booking.model.dto.TripBookProfileDto
 import com.thekuzea.booking.model.entity.PassengerSeat
@@ -31,6 +32,8 @@ import com.thekuzea.booking.model.mapper.TripMapper
 import com.thekuzea.booking.repository.TripRepository
 
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
 import static org.junit.jupiter.api.Assertions.assertEquals
@@ -175,134 +178,94 @@ class TripServiceImplTest {
 
   @Test
   @DisplayName("""
-    GIVEN: Matching outbound trips for a one-way request
-    WHEN: Searching for trips
-    THEN: Return one-way results
-    AND: Map each trip
+    GIVEN: Optional search filters and a requested page
+    WHEN: Searching one-way trips
+    THEN: Return only the requested page with paging metadata
     """)
-  void getSpecifiedTripReturnsOnewayTripsByType() {
-    final Trip outboundTrip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
-        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
-        arrivalTimestamp: ARRIVAL_INSTANT, passengerSeats: [] as Set)
-    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_INSTANT, "Country B", "B",
-        TripClass.ECONOMY)).thenReturn([outboundTrip])
-    when(tripMapper.toTripResponseDto(outboundTrip)).thenReturn(new TripResponseDto(cityOfDeparture: "A"))
+  void getSpecifiedTripReturnsPageForOneWaySearch() {
+    final Instant outboundStart = Instant.parse("2026-01-10T00:00:00Z")
+    final Instant outboundEnd = Instant.parse("2026-01-11T00:00:00Z")
+    final TripSearchDto request = new TripSearchDto(
+        countryOfDeparture: "Country A", cityOfDeparture: "A",
+        departureTimestamp: ZonedDateTime.parse("2026-01-10T00:00:00Z"),
+        departureTimestampEndExclusive: ZonedDateTime.parse("2026-01-11T00:00:00Z"),
+        countryOfArrival: "Country B", cityOfArrival: "B",
+        tripClass: TripClass.ECONOMY, isOneway: true)
+    final Trip trip = new Trip(cityOfDeparture: "A", passengerSeats: [] as Set)
+    when(tripRepository.countSpecifiedTrips(
+        "Country A", "A", outboundStart, outboundEnd, "Country B", "B", TripClass.ECONOMY)).thenReturn(3L)
+    when(tripRepository.findSpecifiedTrips(
+        "Country A", "A", outboundStart, outboundEnd, "Country B", "B", TripClass.ECONOMY, 2L, 1))
+        .thenReturn([trip])
+    when(tripMapper.toTripResponseDto(trip)).thenReturn(new TripResponseDto(cityOfDeparture: "A"))
 
-    final Map<TripType, List<TripResponseDto>> result = tripService.getSpecifiedTrip(tripRequest())
+    final PageableResponseDto<TripResponseDto> result = tripService.getSpecifiedTrip(request, 1, 2)
 
-    assertEquals([TripType.ONEWAY], new ArrayList<>(result.keySet()))
-    final TripResponseDto response = (TripResponseDto) result.get(TripType.ONEWAY).get(0)
-    assertEquals("A", response.getCityOfDeparture())
+    assertEquals(1, result.getOffset())
+    assertEquals(2, result.getSize())
+    assertEquals(3L, result.getTotalItems())
+    assertEquals("A", result.getContent().get(0).getCityOfDeparture())
   }
 
   @Test
   @DisplayName("""
-    GIVEN: Outbound and return dates with matching trips
-    WHEN: Searching for a return trip
-    THEN: Search both routes within their selected local-date ranges
+    GIVEN: No dates or class in a search request
+    WHEN: Searching one-way trips
+    THEN: Search the default two-week UTC date window without a class filter
     """)
-  void getSpecifiedTripUsesDateRangesForBothDirections() {
+  void getSpecifiedTripDefaultsDateRangeAndLeavesClassOptional() {
+    final LocalDate today = LocalDate.now(ZoneOffset.UTC)
+    final Instant start = today.atStartOfDay(ZoneOffset.UTC).toInstant()
+    final Instant end = today.plusWeeks(2).atStartOfDay(ZoneOffset.UTC).toInstant()
+    final TripSearchDto request = new TripSearchDto(
+        countryOfDeparture: "Country A", cityOfDeparture: "A",
+        countryOfArrival: "Country B", cityOfArrival: "B", isOneway: true)
+    when(tripRepository.countSpecifiedTrips(
+        "Country A", "A", start, end, "Country B", "B", null)).thenReturn(0L)
+
+    final PageableResponseDto<TripResponseDto> result = tripService.getSpecifiedTrip(request, 0, 25)
+
+    assertEquals(0L, result.getTotalItems())
+    assertEquals([], result.getContent())
+    verify(tripRepository).countSpecifiedTrips(
+        "Country A", "A", start, end, "Country B", "B", null)
+  }
+
+  @Test
+  @DisplayName("""
+    GIVEN: A return search page that begins after outbound results
+    WHEN: Searching both directions
+    THEN: Fill the page from inbound results
+    """)
+  void getSpecifiedTripPagesReturnDirectionsAsOneResultSet() {
     final Instant outboundStart = Instant.parse("2026-01-10T00:00:00Z")
-    final Instant outboundEndExclusive = Instant.parse("2026-01-11T00:00:00Z")
+    final Instant outboundEnd = Instant.parse("2026-01-11T00:00:00Z")
     final Instant returnStart = Instant.parse("2026-01-17T00:00:00Z")
-    final Instant returnEndExclusive = Instant.parse("2026-01-18T00:00:00Z")
-    final Trip outboundTrip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
-        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
-        arrivalTimestamp: ARRIVAL_INSTANT, passengerSeats: [] as Set)
-    final Trip inboundTrip = new Trip(countryOfDeparture: "Country B", cityOfDeparture: "B",
-        departureTimestamp: ARRIVAL_INSTANT, countryOfArrival: "Country A", cityOfArrival: "A",
-        arrivalTimestamp: DEPARTURE_INSTANT, passengerSeats: [] as Set)
-    final TripDto request = new TripDto(
+    final Instant returnEnd = Instant.parse("2026-01-18T00:00:00Z")
+    final Trip inboundTrip = new Trip(cityOfDeparture: "B", passengerSeats: [] as Set)
+    final TripSearchDto request = new TripSearchDto(
         countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: ZonedDateTime.parse("2026-01-10T00:00:00Z"),
         departureTimestampEndExclusive: ZonedDateTime.parse("2026-01-11T00:00:00Z"),
         countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: ZonedDateTime.parse("2026-01-17T00:00:00Z"),
         arrivalTimestampEndExclusive: ZonedDateTime.parse("2026-01-18T00:00:00Z"),
-        tripClass: TripClass.ECONOMY, isOneway: false)
-    when(tripRepository.searchSpecifiedTripsInDateRange(
-        "Country A", "A", outboundStart, outboundEndExclusive, "Country B", "B",
-        TripClass.ECONOMY)).thenReturn([outboundTrip])
-    when(tripRepository.searchSpecifiedTripsInDateRange(
-        "Country B", "B", returnStart, returnEndExclusive, "Country A", "A",
-        TripClass.ECONOMY)).thenReturn([inboundTrip])
-    when(tripMapper.toTripResponseDto(outboundTrip)).thenReturn(new TripResponseDto(cityOfDeparture: "A"))
+        isOneway: false)
+    when(tripRepository.countSpecifiedTrips(
+        "Country A", "A", outboundStart, outboundEnd, "Country B", "B", null)).thenReturn(1L)
+    when(tripRepository.countSpecifiedTrips(
+        "Country B", "B", returnStart, returnEnd, "Country A", "A", null)).thenReturn(2L)
+    when(tripRepository.findSpecifiedTrips(
+        "Country B", "B", returnStart, returnEnd, "Country A", "A", null, 0L, 1))
+        .thenReturn([inboundTrip])
     when(tripMapper.toTripResponseDto(inboundTrip)).thenReturn(new TripResponseDto(cityOfDeparture: "B"))
 
-    final Map<TripType, List<TripResponseDto>> result = tripService.getSpecifiedTrip(request)
+    final PageableResponseDto<TripResponseDto> result = tripService.getSpecifiedTrip(request, 1, 1)
 
-    assertEquals([TripType.BI_DIRECTIONAL], new ArrayList<>(result.keySet()))
-    verify(tripRepository).searchSpecifiedTripsInDateRange(
-        "Country A", "A", outboundStart, outboundEndExclusive, "Country B", "B", TripClass.ECONOMY)
-    verify(tripRepository).searchSpecifiedTripsInDateRange(
-        "Country B", "B", returnStart, returnEndExclusive, "Country A", "A", TripClass.ECONOMY)
-  }
-
-  @Test
-  @DisplayName("""
-    GIVEN: Matching outbound and inbound trips
-    WHEN: Searching for a return request
-    THEN: Return both directions
-    AND: Preserve their order
-    """)
-  void getSpecifiedTripReturnsBothDirectionsByType() {
-    final Trip outboundTrip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
-        departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
-        arrivalTimestamp: ARRIVAL_INSTANT, passengerSeats: [] as Set)
-    final Trip inboundTrip = new Trip(countryOfDeparture: "Country B", cityOfDeparture: "B",
-        departureTimestamp: ARRIVAL_INSTANT, countryOfArrival: "Country A", cityOfArrival: "A",
-        arrivalTimestamp: DEPARTURE_INSTANT, passengerSeats: [] as Set)
-    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_INSTANT, "Country B", "B",
-        TripClass.ECONOMY)).thenReturn([outboundTrip])
-    when(tripRepository.searchSpecifiedTrip("Country B", "B", ARRIVAL_INSTANT, "Country A", "A",
-        TripClass.ECONOMY)).thenReturn([inboundTrip])
-    when(tripMapper.toTripResponseDto(outboundTrip)).thenReturn(new TripResponseDto(cityOfDeparture: "A"))
-    when(tripMapper.toTripResponseDto(inboundTrip)).thenReturn(new TripResponseDto(cityOfDeparture: "B"))
-
-    final Map<TripType, List<TripResponseDto>> result = tripService.getSpecifiedTrip(tripRequest(false))
-
-    assertEquals([TripType.BI_DIRECTIONAL], new ArrayList<>(result.keySet()))
-    final List<TripResponseDto> returnLegs = result.get(TripType.BI_DIRECTIONAL)
-    final TripResponseDto resultOutboundTrip = returnLegs.get(0)
-    final TripResponseDto resultInboundTrip = returnLegs.get(1)
-    assertEquals("A", resultOutboundTrip.getCityOfDeparture())
-    assertEquals("B", resultInboundTrip.getCityOfDeparture())
-  }
-
-  @Test
-  @DisplayName("""
-    GIVEN: No matching outbound trip
-    WHEN: Searching for a one-way request
-    THEN: Throw a trip-not-found exception
-    AND: Reject the search
-    """)
-  void getSpecifiedTripThrowsWhenOnewayTripsAreNotFound() {
-    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_INSTANT, "Country B", "B",
-        TripClass.ECONOMY)).thenReturn([])
-
-    assertThrows(TripNotFoundException, {
-      tripService.getSpecifiedTrip(tripRequest())
-    })
-  }
-
-  @Test
-  @DisplayName("""
-    GIVEN: One return direction has no matching trip
-    WHEN: Searching for a return request
-    THEN: Throw a trip-not-found exception
-    AND: Reject the incomplete return search
-    """)
-  void getSpecifiedTripThrowsWhenEitherReturnDirectionIsNotFound() {
-    when(tripRepository.searchSpecifiedTrip("Country A", "A", DEPARTURE_INSTANT, "Country B", "B",
-        TripClass.ECONOMY)).thenReturn(
-        [new Trip(cityOfDeparture: "A", cityOfArrival: "B", passengerSeats: [] as Set)]
-    )
-    when(tripRepository.searchSpecifiedTrip("Country B", "B", ARRIVAL_INSTANT, "Country A", "A",
-        TripClass.ECONOMY)).thenReturn([])
-
-    assertThrows(TripNotFoundException, {
-      tripService.getSpecifiedTrip(tripRequest(false))
-    })
+    assertEquals(3L, result.getTotalItems())
+    assertEquals("B", result.getContent().get(0).getCityOfDeparture())
+    verify(tripRepository).findSpecifiedTrips(
+        "Country B", "B", returnStart, returnEnd, "Country A", "A", null, 0L, 1)
   }
 
   @Test

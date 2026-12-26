@@ -3,23 +3,25 @@ package contracts.trips
 import org.springframework.cloud.contract.spec.Contract
 
 Contract.make {
-  description 'Returns trips matching the specified itinerary'
+  description 'Returns a page of trips matching the specified itinerary'
 
   request {
     method POST()
-    url('/trips/specified')
+    urlPath('/trips/specified') {
+      queryParameters {
+        parameter 'offset', 0
+        parameter 'size', 25
+      }
+    }
     headers {
       contentType(applicationJson())
     }
     body([
         countryOfDeparture: 'United States',
         cityOfDeparture: 'New York',
-        departureTimestamp: '2026-01-01T10:00:00Z',
         countryOfArrival: 'United Kingdom',
         cityOfArrival: 'London',
-        arrivalTimestamp: '2026-01-01T20:00:00Z',
-        isOneway: true,
-        tripClass: 'ECONOMY'
+        isOneway: true
     ])
   }
 
@@ -29,7 +31,10 @@ Contract.make {
       contentType(applicationJson())
     }
     body([
-        ONEWAY: [[id: 'trip-1', cityOfDeparture: 'New York', cityOfArrival: 'London']]
+        offset: 0,
+        size: 25,
+        totalItems: 1,
+        content: [[id: 'trip-1', cityOfDeparture: 'New York', cityOfArrival: 'London']]
     ])
   }
 }

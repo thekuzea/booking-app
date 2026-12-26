@@ -6,8 +6,7 @@ import {
   Trip,
   TripBookingRequest,
   TripRequest,
-  TripSearchRequest,
-  TripSearchResults
+  TripSearchRequest
 } from '../models/trip.model';
 import { PageableResponse } from "../models/pageable-response.model";
 
@@ -20,8 +19,9 @@ export class TripService {
     return this.http.get<PageableResponse<Trip>>(`${environment.apiUrl}/trips`, { params });
   }
 
-  public getSpecified(trip: TripSearchRequest): Observable<TripSearchResults> {
-    return this.http.post<TripSearchResults>(`${environment.apiUrl}/trips/specified`, trip);
+  public getSpecified(trip: TripSearchRequest, offset = 0, size = 25): Observable<PageableResponse<Trip>> {
+    const params = new HttpParams().set('offset', offset).set('size', size);
+    return this.http.post<PageableResponse<Trip>>(`${environment.apiUrl}/trips/specified`, trip, { params });
   }
 
   public hasOverlappingTrip(trip: TripRequest): Observable<boolean> {
