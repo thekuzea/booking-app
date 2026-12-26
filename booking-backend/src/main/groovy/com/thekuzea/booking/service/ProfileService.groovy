@@ -11,4 +11,6 @@ interface ProfileService {
   List<ProfileSummaryDto> search(String query)
 
   ProfileSummaryDto promoteToAdmin(String username)
+
+  ProfileSummaryDto removeAdminRights(String username)
 }

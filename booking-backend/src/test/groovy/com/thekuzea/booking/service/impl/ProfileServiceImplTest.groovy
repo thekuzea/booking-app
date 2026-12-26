@@ -156,6 +156,20 @@ class ProfileServiceImplTest {
     verify(profileRepository, never()).findById("admin")
   }
 
+  @Test
+  void removeAdminRightsRestoresDefaultRole() {
+    final Profile profile = new Profile(username: "traveler", role: "ROLE_ADMIN")
+    final ProfileSummaryDto summary = new ProfileSummaryDto(username: "traveler", role: "ROLE_USER")
+    when(profileRepository.findById("traveler")).thenReturn(Optional.of(profile))
+    when(profileRepository.save(profile)).thenReturn(profile)
+    when(profileMapper.toProfileSummary(profile)).thenReturn(summary)
+
+    final ProfileSummaryDto result = profileService.removeAdminRights("traveler")
+
+    assertEquals(DefaultProfileConstants.DEFAULT_PROFILE_ROLE, result.getRole())
+    verify(profileRepository).save(profile)
+  }
+
   private static RegistrationProfileDto registrationRequest(final String confirmation = "plain") {
     return new RegistrationProfileDto(
         username: "user-1", firstName: "Ada", lastName: "Lovelace", email: "ada@example.com",

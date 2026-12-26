@@ -51,7 +51,7 @@ describe('frontend HTTP services', () => {
     request.flush({ ...profile, role: 'USER' });
   });
 
-  it('searches profiles and promotes one to admin', () => {
+  it('searches profiles, promotes one to admin and removes the admin role', () => {
     const service = TestBed.inject(ProfileService);
     service.search('ada').subscribe();
     const searchRequest = http.expectOne(
@@ -70,6 +70,18 @@ describe('frontend HTTP services', () => {
       firstName: 'Ada',
       lastName: 'Lovelace',
       role: 'ROLE_ADMIN'
+    });
+
+    service.removeAdminRights('user/one').subscribe();
+    const removeAdminRequest = http.expectOne(
+      'http://localhost:8080/profiles/user%2Fone/admin'
+    );
+    expect(removeAdminRequest.request.method).toBe('DELETE');
+    removeAdminRequest.flush({
+      username: 'user/one',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      role: 'ROLE_USER'
     });
   });
 

@@ -34,6 +34,13 @@ class SpaControllerTests {
   }
 
   @Test
+  void forwardsNestedAngularRoutesToTheApplicationShell() {
+    mockMvc.perform(get("/admin/users"))
+        .andExpect(status().isOk())
+        .andExpect(forwardedUrl("/index.html"))
+  }
+
+  @Test
   void servesTheAngularApplicationShell() {
     mockMvc.perform(get("/index.html"))
         .andExpect(status().isOk())

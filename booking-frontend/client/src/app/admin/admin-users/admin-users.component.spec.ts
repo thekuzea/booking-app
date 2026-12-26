@@ -12,13 +12,14 @@ describe('AdminUsersComponent', () => {
   let fixture: ComponentFixture<AdminUsersComponent>;
   let search: ReturnType<typeof vi.fn>;
   let promoteToAdmin: ReturnType<typeof vi.fn>;
+  let removeAdminRights: ReturnType<typeof vi.fn>;
 
   afterEach(() => {
     vi.useRealTimers();
     TestBed.resetTestingModule();
   });
 
-  it('debounces profile search and promotes the selected profile', async () => {
+  it('debounces profile search and updates the selected user role', async () => {
     const user: ProfileSummary = {
       username: 'traveler',
       firstName: 'Taylor',
@@ -26,14 +27,16 @@ describe('AdminUsersComponent', () => {
       role: 'ROLE_USER'
     };
     const promotionResponse = new Subject<ProfileSummary>();
+    const demotionResponse = new Subject<ProfileSummary>();
     search = vi.fn(() => of([user]));
     promoteToAdmin = vi.fn(() => promotionResponse);
+    removeAdminRights = vi.fn(() => demotionResponse);
     TestBed.configureTestingModule({
       declarations: [AdminUsersComponent],
       imports: [CommonModule, ReactiveFormsModule],
       providers: [
         provideZonelessChangeDetection(),
-        { provide: ProfileService, useValue: { search, promoteToAdmin } }
+        { provide: ProfileService, useValue: { search, promoteToAdmin, removeAdminRights } }
       ]
     });
     fixture = TestBed.createComponent(AdminUsersComponent);
@@ -49,7 +52,7 @@ describe('AdminUsersComponent', () => {
     vi.useRealTimers();
     fixture.detectChanges();
 
-    fixture.componentInstance.promote(user);
+    fixture.nativeElement.querySelector('button').click();
     expect(promoteToAdmin).toHaveBeenCalledWith('traveler');
     promotionResponse.next({ ...user, role: 'ROLE_ADMIN' });
     await fixture.whenStable();
@@ -57,5 +60,16 @@ describe('AdminUsersComponent', () => {
     expect(fixture.componentInstance.infoMessage).toContain('traveler is now an admin');
     expect(fixture.nativeElement.textContent).toContain('ROLE_ADMIN');
     expect(fixture.nativeElement.textContent).toContain('traveler is now an admin');
+    expect(fixture.nativeElement.textContent).toContain('Remove admin');
+
+    fixture.nativeElement.querySelector('button').click();
+    expect(removeAdminRights).toHaveBeenCalledWith('traveler');
+    demotionResponse.next({ ...user, role: 'ROLE_USER' });
+    await fixture.whenStable();
+    expect(fixture.componentInstance.profiles[0].role).toBe('ROLE_USER');
+    expect(fixture.componentInstance.infoMessage).toContain('traveler is no longer an admin');
+    expect(fixture.nativeElement.textContent).toContain('ROLE_USER');
+    expect(fixture.nativeElement.textContent).toContain('traveler is no longer an admin');
+    expect(fixture.nativeElement.textContent).toContain('Make admin');
   });
 });

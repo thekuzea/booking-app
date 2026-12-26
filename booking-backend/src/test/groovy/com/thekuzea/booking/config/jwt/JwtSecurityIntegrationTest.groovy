@@ -21,6 +21,7 @@ import com.thekuzea.booking.model.dto.LoginUserDto
 import static org.mockito.Mockito.verify
 import static org.mockito.Mockito.when
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
@@ -120,6 +121,8 @@ class JwtSecurityIntegrationTest {
     mockMvc.perform(get("/profiles/search?query=traveler").header("Authorization", "Bearer " + token))
         .andExpect(status().isForbidden())
     mockMvc.perform(put("/profiles/traveler/admin").header("Authorization", "Bearer " + token))
+        .andExpect(status().isForbidden())
+    mockMvc.perform(delete("/profiles/traveler/admin").header("Authorization", "Bearer " + token))
         .andExpect(status().isForbidden())
   }
 

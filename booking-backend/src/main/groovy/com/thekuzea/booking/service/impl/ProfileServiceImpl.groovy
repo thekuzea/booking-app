@@ -79,4 +79,14 @@ class ProfileServiceImpl implements ProfileService {
     profile.setRole(DefaultProfileConstants.ADMIN_PROFILE_ROLE)
     return profileMapper.toProfileSummary(profileRepository.save(profile))
   }
+
+  @Override
+  @Transactional
+  ProfileSummaryDto removeAdminRights(final String username) {
+    final Profile profile = profileRepository.findById(username)
+        .orElseThrow { new ProfileNotFoundException(username) }
+
+    profile.setRole(DefaultProfileConstants.DEFAULT_PROFILE_ROLE)
+    return profileMapper.toProfileSummary(profileRepository.save(profile))
+  }
 }

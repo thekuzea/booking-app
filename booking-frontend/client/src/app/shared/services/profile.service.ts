@@ -22,4 +22,10 @@ export class ProfileService {
       `${environment.apiUrl}/profiles/${encodeURIComponent(username)}/admin`, {}
     );
   }
+
+  public removeAdminRights(username: string): Observable<ProfileSummary> {
+    return this.http.delete<ProfileSummary>(
+      `${environment.apiUrl}/profiles/${encodeURIComponent(username)}/admin`
+    );
+  }
 }

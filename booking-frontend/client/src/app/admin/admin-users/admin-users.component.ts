@@ -18,7 +18,7 @@ export class AdminUsersComponent implements OnInit {
   readonly searchControl = new FormControl('', { nonNullable: true });
   profiles: ProfileSummary[] = [];
   searching = false;
-  promotingUsername: string | null = null;
+  updatingUsername: string | null = null;
   errorMessage = '';
   infoMessage = '';
 
@@ -54,24 +54,42 @@ export class AdminUsersComponent implements OnInit {
   }
 
   promote(profile: ProfileSummary): void {
-    if (profile.role === 'ROLE_ADMIN' || this.promotingUsername) {
+    this.updateAdminRole(profile, true);
+  }
+
+  removeAdmin(profile: ProfileSummary): void {
+    this.updateAdminRole(profile, false);
+  }
+
+  private updateAdminRole(profile: ProfileSummary, grantAdmin: boolean): void {
+    if (this.updatingUsername ||
+        (grantAdmin && profile.role === 'ROLE_ADMIN') ||
+        (!grantAdmin && profile.role !== 'ROLE_ADMIN')) {
       return;
     }
 
     this.errorMessage = '';
     this.infoMessage = '';
-    this.promotingUsername = profile.username;
-    this.profileService.promoteToAdmin(profile.username).subscribe({
+    this.updatingUsername = profile.username;
+    const request = grantAdmin
+      ? this.profileService.promoteToAdmin(profile.username)
+      : this.profileService.removeAdminRights(profile.username);
+    request.subscribe({
       next: updatedProfile => {
         this.profiles = this.profiles.map(candidate =>
           candidate.username === updatedProfile.username ? updatedProfile : candidate);
-        this.infoMessage = `${updatedProfile.username} is now an admin.`;
-        this.promotingUsername = null;
+        this.infoMessage = grantAdmin
+          ? `${updatedProfile.username} is now an admin.`
+          : `${updatedProfile.username} is no longer an admin.`;
+        this.updatingUsername = null;
         this.changeDetector.markForCheck();
       },
       error: error => {
-        this.errorMessage = apiErrorMessage(error, 'Unable to assign the admin role.');
-        this.promotingUsername = null;
+        this.errorMessage = apiErrorMessage(
+          error,
+          grantAdmin ? 'Unable to assign the admin role.' : 'Unable to remove the admin role.'
+        );
+        this.updatingUsername = null;
         this.changeDetector.markForCheck();
       }
     });

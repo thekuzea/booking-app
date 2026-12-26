@@ -19,10 +19,11 @@
         <span class="text-muted">({{ profile.username }}) - {{ profile.role }}</span>
       </span>
       <button class="btn btn-sm btn-outline-primary" type="button"
-              [disabled]="profile.role === 'ROLE_ADMIN' || promotingUsername !== null"
-              (click)="promote(profile)">
-        {{ promotingUsername === profile.username ? 'Assigning...' :
-           profile.role === 'ROLE_ADMIN' ? 'Admin' : 'Make admin' }}
+              [disabled]="updatingUsername !== null"
+              (click)="profile.role === 'ROLE_ADMIN' ? removeAdmin(profile) : promote(profile)">
+        {{ updatingUsername === profile.username
+          ? (profile.role === 'ROLE_ADMIN' ? 'Removing...' : 'Assigning...')
+          : (profile.role === 'ROLE_ADMIN' ? 'Remove admin' : 'Make admin') }}
       </button>
     </li>
   </ul>
