@@ -12,6 +12,22 @@ final class TestConfiguration {
     baseUrl('booking.atf.backend.url', 'ATF_BACKEND_URL', 'http://localhost:8080')
   }
 
+  static String adminUsername() {
+    configuredValue('booking.atf.admin.username', 'ATF_ADMIN_USERNAME', 'admin')
+  }
+
+  static String adminPassword() {
+    configuredValue('booking.atf.admin.password', 'ATF_ADMIN_PASSWORD', 'admin')
+  }
+
+  private static String configuredValue(String property, String environmentVariable, String defaultValue) {
+    String value = System.getProperty(property)
+    if (!value?.trim()) {
+      value = System.getenv(environmentVariable)
+    }
+    value?.trim() ?: defaultValue
+  }
+
   private static String baseUrl(String property, String environmentVariable, String defaultValue) {
     String value = System.getProperty(property)
     if (!value?.trim()) {

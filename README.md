@@ -206,3 +206,9 @@ The default frontend and backend URLs are `http://localhost:8085` and
 the frontend's API URL and the backend's allowed CORS origin to match. The
 initial scenario creates a uniquely named traveler account in the configured
 test database.
+
+Admin scenarios require a usable seeded administrator account. Configure it
+with `ATF_ADMIN_USERNAME` and `ATF_ADMIN_PASSWORD` (or the corresponding
+`booking.atf.admin.username` and `booking.atf.admin.password` Gradle
+properties). When credentials are unavailable, the admin scenario is skipped;
+traveler scenarios still run.
