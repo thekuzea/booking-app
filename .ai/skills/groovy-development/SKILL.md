@@ -42,3 +42,11 @@ description: Groovy language development conventions, syntax, object-oriented pr
 - Compile the affected module.
 - Run relevant unit tests.
 - Check for unintended changes to Java/Groovy interoperability.
+
+## Booking Project Conventions
+
+- Backend source is under `booking-backend/src/main/groovy`.
+- Database changelogs in `booking-db` use JSON and Gradle configuration, but are
+  not application Groovy source.
+- Inspect neighboring services and tests before introducing static typing,
+  closures, or collection transformations.

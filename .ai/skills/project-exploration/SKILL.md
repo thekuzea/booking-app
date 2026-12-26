@@ -10,6 +10,18 @@ description: Explore an unfamiliar codebase, identify modules, dependencies, arc
 
 Understand the existing project without modifying source code.
 
+## Module Map
+
+Identify the part of the three-module Gradle build that owns the change:
+
+- `booking-backend`: Spring Boot/Groovy API and tests.
+- `booking-db`: Liquibase MongoDB changelogs and seed data.
+- `booking-frontend`: Angular UI and Gradle/npm packaging.
+
+Inspect `settings.gradle` and module build files before drawing module
+dependencies. The frontend is packaged as static resources by
+`booking-frontend` and communicates with the backend over the API base URL.
+
 ## Backend Exploration
 
 Identify:

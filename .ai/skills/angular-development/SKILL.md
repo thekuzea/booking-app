@@ -68,3 +68,16 @@ description: Angular frontend development including components, services, depend
 - Run the existing lint task.
 - Run relevant frontend tests.
 - Run the production build when practical.
+
+## Booking Frontend Layout
+
+- Work in `booking-frontend/client/src/app`.
+- Angular routing is declared in `app.routing.ts`.
+- Application providers and module declarations are in `app.module.ts`.
+- Shared API contracts, services, guards, validators, and utilities live under
+  `src/app/shared`.
+- Feature areas include authentication, planes/trips, trip search, trip
+  booking, and admin profile management.
+- The API base URL comes from `src/environments/environment*.ts`.
+- Preserve the HTTP interceptor that attaches JWT bearer tokens.
+- The Angular build is packaged by `booking-frontend/build.gradle`.

@@ -38,6 +38,21 @@ Examples:
 
 Do not assume every project has identical task names.
 
+## Booking Project Modules
+
+- `:booking-backend`: Spring Boot API, unit tests, and contract tests.
+- `:booking-db`: Liquibase MongoDB changelogs. Its build depends on an update,
+  so inspect the configured Liquibase URI before running module builds.
+- `:booking-frontend`: Gradle/Node integration that installs npm dependencies,
+  builds Angular, and packages `dist/browser` into Spring resources.
+
+Common targeted commands:
+
+- `./gradlew :booking-backend:test`
+- `./gradlew :booking-backend:contractTest`
+- `./gradlew :booking-db:update`
+- `./gradlew :booking-frontend:buildAngular`
+
 ## Build Changes
 
 - Preserve existing plugin configuration.

@@ -52,3 +52,14 @@ For every finding provide:
 - Suggested correction.
 
 Do not report speculative issues as confirmed bugs.
+
+## Booking Project Cross-Module Review
+
+For a frontend/API change, verify request shapes, response types, auth guards,
+interceptor behavior, and HTTP error handling in both modules.
+
+For a persistence change, verify MongoDB entity/repository compatibility,
+Liquibase changelog coverage, seed-data compatibility, and backend tests.
+
+For a build change, verify the Gradle task graph and whether npm/Angular output
+paths still match `booking-frontend/build.gradle`.

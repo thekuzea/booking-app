@@ -38,3 +38,14 @@ description: Backend and frontend testing strategy, unit tests, integration test
 3. Run related module tests.
 4. Run broader tests when practical.
 5. Report tests that could not be executed.
+
+## Booking Project Commands
+
+- Backend unit tests: `./gradlew :booking-backend:test`.
+- Backend contract tests: `./gradlew :booking-backend:contractTest`.
+- Frontend tests: from `booking-frontend/client`, `npm test -- --watch=false`.
+- Frontend production build: from `booking-frontend/client`, `npm run build`.
+- Combined Angular packaging: `./gradlew :booking-frontend:buildAngular`.
+
+When a change crosses module boundaries, run the smallest relevant backend and
+frontend checks and then the broader module build when practical.

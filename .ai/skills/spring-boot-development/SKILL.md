@@ -54,3 +54,15 @@ Do not introduce additional architectural layers without a reason.
 - Test service logic independently where possible.
 - Test controller behavior using the project's existing approach.
 - Verify application context startup when configuration changes.
+
+## Booking Backend Layout
+
+- API entry point: `booking-backend/src/main/groovy/com/thekuzea/booking/AirBookingApplication.groovy`.
+- Controllers delegate to interface implementations in `service/impl`.
+- DTOs and ModelMapper-based mappers keep API contracts separate from MongoDB
+  entities.
+- JWT configuration and filters live under `config/jwt`.
+- MongoDB transaction configuration and security rules live under `config`.
+- Contract tests live in `src/contractTest/resources/contracts`.
+- Use `./gradlew :booking-backend:test` and
+  `./gradlew :booking-backend:contractTest` for verification.

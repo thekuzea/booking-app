@@ -1,8 +1,8 @@
 # Air Booking
 
-Air Booking is a REST backend for managing air-trip inventory and passenger seat
-reservations. This overview focuses on the `booking-backend` and `booking-db`
-modules.
+Air Booking manages air-trip inventory and passenger seat reservations through
+a Spring Boot REST API, an Angular client, and Liquibase-managed MongoDB seed
+data.
 
 ## Application scope
 
@@ -27,6 +27,7 @@ The repository is a Gradle multi-project build. The relevant modules are:
 | --- | --- |
 | `booking-backend` | Groovy / Spring Boot REST API, business logic, security, and MongoDB access. |
 | `booking-db` | Liquibase changelog and MongoDB database updates. |
+| `booking-frontend` | Angular UI, browser-side auth, forms, routing, and static-resource packaging. |
 
 Within `booking-backend`, HTTP controllers delegate to services; services
 implement application rules and use Spring Data MongoDB repositories for
@@ -146,4 +147,33 @@ Run backend unit and contract tests with:
 
 ```shell
 ./gradlew :booking-backend:test :booking-backend:contractTest
+```
+
+## Frontend development
+
+The Angular client is located in `booking-frontend/client`. For direct frontend
+development:
+
+```shell
+cd booking-frontend/client
+npm install
+npm start
+```
+
+The development server listens on `http://localhost:8085` and uses
+`http://localhost:8080` as the API base URL. Run frontend tests and a production
+build with:
+
+```shell
+cd booking-frontend/client
+npm test -- --watch=false
+npm run build
+```
+
+The Gradle module builds and packages the Angular application into static
+Spring Boot resources:
+
+```shell
+./gradlew :booking-frontend:buildAngular
+./gradlew :booking-frontend:bootRun
 ```

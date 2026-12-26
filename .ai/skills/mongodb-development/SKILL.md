@@ -57,3 +57,13 @@ description: MongoDB document modeling, Spring Data MongoDB repositories, querie
 - Test repository queries.
 - Cover missing fields, null values and unexpected document structures.
 - Use the project's existing MongoDB test infrastructure.
+
+## Booking Project Persistence
+
+- Backend documents live in `booking-backend/src/main/groovy/com/thekuzea/booking/model/entity`.
+- Spring Data repositories live beside the backend services and controllers.
+- Liquibase changelogs live in `booking-db/src/main/resources/db`.
+- Existing seeded collections include `locations` and `profiles`.
+- Trips embed passenger seats and reference their assigned plane.
+- Do not change document field names or collection shapes casually; update
+  backend mappers/entities, Liquibase seed data, and relevant tests together.

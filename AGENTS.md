@@ -17,12 +17,17 @@ Do not redesign the architecture unless explicitly requested.
 
 ## Project Structure
 
-The project consists of two main parts:
+The repository is a Gradle multi-project build with three modules:
 
-- Backend: Groovy, Spring Boot, MongoDB, Gradle.
-- Frontend: Angular, TypeScript.
+- `booking-backend`: Groovy / Spring Boot REST API, security, application services,
+  MongoDB repositories, DTO/mappers, unit tests, and Spring Cloud Contract tests.
+- `booking-db`: Liquibase MongoDB changelogs and database seed data.
+- `booking-frontend`: Angular client in `booking-frontend/client`, built with npm
+  and packaged as static resources by the Gradle module.
 
-Before modifying code, identify which part of the application is affected.
+Before modifying code, identify all affected modules. Preserve contracts across
+the backend and frontend and keep Liquibase changes compatible with existing
+MongoDB data.
 
 ## General Development Rules
 
@@ -47,6 +52,28 @@ Before modifying code, identify which part of the application is affected.
 - Do not change persisted document structures without considering compatibility.
 - Use Gradle Wrapper for build operations.
 - Follow existing exception handling and validation conventions.
+
+## Database Module Rules
+
+- Keep changelogs under `booking-db/src/main/resources/db/changelog`.
+- Use the existing JSON Liquibase format and relative changelog includes.
+- Make changesets additive and idempotency-compatible whenever possible.
+- Preserve existing collection, field, BSON type, and seeded-document values.
+- Never place application secrets or production credentials in changelogs.
+- Applying `booking-db:build` updates the configured MongoDB database; inspect
+  the configured URI before running it.
+
+## Frontend Module Rules
+
+- The Angular application is under `booking-frontend/client`; edit source in
+  `src/app`, not generated output under `dist`.
+- The project uses Angular 22-era CLI tooling, NgModule-declared application
+  components, Angular Material, Bootstrap, and RxJS.
+- Keep HTTP calls in services and keep API models in shared model files.
+- Preserve auth guards, routing, and the bearer-token interceptor.
+- Use strict TypeScript and existing template-validation conventions.
+- Use npm scripts in `booking-frontend/client` for direct frontend work and
+  Gradle tasks for packaging Angular output.
 
 ## Frontend Rules
 
@@ -117,6 +144,7 @@ Examples:
 - MongoDB changes -> mongodb-development
 - Gradle changes -> gradle-build
 - Angular changes -> angular-development
+- Liquibase/MongoDB changelog changes -> liquibase-mongodb-development
 - Test implementation -> testing
 - Unfamiliar codebase -> project-exploration
 - Final verification -> code-review
