@@ -4,6 +4,7 @@ import groovy.transform.TupleConstructor
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -34,6 +35,7 @@ class PlaneController {
   }
 
   @PostMapping
+  @PreAuthorize("hasRole('ADMIN')")
   ResponseEntity<PlaneResponseDto> addPlane(@RequestBody final PlaneDto planeDto) {
     final PlaneResponseDto savedPlane = planeService.save(planeDto)
     return ResponseEntity.status(HttpStatus.CREATED).body(savedPlane)

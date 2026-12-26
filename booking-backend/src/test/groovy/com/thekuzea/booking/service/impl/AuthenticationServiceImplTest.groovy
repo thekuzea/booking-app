@@ -10,6 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.Authentication
+import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
 
 import com.thekuzea.booking.config.jwt.JwtTokenUtil
@@ -54,17 +55,18 @@ class AuthenticationServiceImplTest {
     """)
   void generateTokenAuthenticatesUserSetsSecurityContextAndReturnsToken() {
     final LoginUserDto request = new LoginUserDto(username: "user-1", password: "secret")
-    final Authentication authentication = new UsernamePasswordAuthenticationToken("user-1", "secret")
+    final Authentication authentication = new UsernamePasswordAuthenticationToken(
+        "user-1", "secret", [new SimpleGrantedAuthority("ROLE_USER")])
     when(profileRepository.findById("user-1")).thenReturn(Optional.of(new com.thekuzea.booking.model.entity.Profile()))
     when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken))).thenReturn(authentication)
-    when(jwtTokenUtil.generateToken(request)).thenReturn("jwt-token")
+    when(jwtTokenUtil.generateToken(request, "ROLE_USER")).thenReturn("jwt-token")
 
     final String result = authenticationService.generateToken(request)
 
     assertEquals("jwt-token", result)
     assertSame(authentication, SecurityContextHolder.getContext().getAuthentication())
     verify(authenticationManager).authenticate(any(UsernamePasswordAuthenticationToken))
-    verify(jwtTokenUtil).generateToken(request)
+    verify(jwtTokenUtil).generateToken(request, "ROLE_USER")
   }
 
   @Test
@@ -81,6 +83,6 @@ class AuthenticationServiceImplTest {
     assertThrows(ProfileNotFoundException, { authenticationService.generateToken(request) })
 
     verify(authenticationManager, never()).authenticate(any(UsernamePasswordAuthenticationToken))
-    verify(jwtTokenUtil, never()).generateToken(request)
+    verify(jwtTokenUtil, never()).generateToken(request, "ROLE_USER")
   }
 }

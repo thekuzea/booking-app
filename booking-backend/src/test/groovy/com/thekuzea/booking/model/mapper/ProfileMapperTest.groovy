@@ -9,11 +9,17 @@ import org.mockito.InjectMocks
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 
+import com.thekuzea.booking.model.constant.DefaultProfileConstants
+import com.thekuzea.booking.model.dto.ProfileSummaryDto
 import com.thekuzea.booking.model.dto.RegistrationProfileDto
 import com.thekuzea.booking.model.dto.RegistrationProfileResponseDto
 import com.thekuzea.booking.model.entity.Profile
 
 import static org.junit.jupiter.api.Assertions.assertEquals
+import static org.mockito.ArgumentMatchers.any
+import static org.mockito.ArgumentMatchers.eq
+import static org.mockito.Mockito.doAnswer
+import static org.mockito.Mockito.verify
 
 @CompileStatic
 @ExtendWith(MockitoExtension)
@@ -67,5 +73,53 @@ class ProfileMapperTest {
     assertEquals("ada@example.com", result.getEmail())
     assertEquals("+12345678901", result.getPhoneNumber())
     assertEquals("ROLE_USER", result.getRole())
+  }
+
+  @Test
+  @DisplayName("""
+    GIVEN: A profile with a role
+    WHEN: Mapping it to a summary
+    THEN: Preserve its public profile fields
+    AND: Preserve its role
+    """)
+  void toProfileSummaryMapsProfileFields() {
+    final Profile profile = new Profile(
+        username: "traveler", firstName: "Ada", lastName: "Lovelace", role: "ROLE_ADMIN")
+    mapProfileFields()
+
+    final result = profileMapper.toProfileSummary(profile)
+
+    assertEquals("traveler", result.getUsername())
+    assertEquals("Ada", result.getFirstName())
+    assertEquals("Lovelace", result.getLastName())
+    assertEquals("ROLE_ADMIN", result.getRole())
+    verify(modelMapper).map(eq(profile), any(ProfileSummaryDto))
+  }
+
+  @Test
+  @DisplayName("""
+    GIVEN: A profile without a role
+    WHEN: Mapping it to a summary
+    THEN: Use the default profile role
+    """)
+  void toProfileSummaryUsesDefaultRoleWhenRoleIsMissing() {
+    final Profile profile = new Profile(username: "traveler", role: null)
+    mapProfileFields()
+
+    final result = profileMapper.toProfileSummary(profile)
+
+    assertEquals(DefaultProfileConstants.DEFAULT_PROFILE_ROLE, result.getRole())
+    verify(modelMapper).map(eq(profile), any(ProfileSummaryDto))
+  }
+
+  private void mapProfileFields() {
+    doAnswer({ invocation ->
+      final Profile profile = invocation.getArgument(0)
+      final ProfileSummaryDto summary = invocation.getArgument(1)
+      summary.setUsername(profile.getUsername())
+      summary.setFirstName(profile.getFirstName())
+      summary.setLastName(profile.getLastName())
+      return null
+    }).when(modelMapper).map(any(Profile), any(ProfileSummaryDto))
   }
 }

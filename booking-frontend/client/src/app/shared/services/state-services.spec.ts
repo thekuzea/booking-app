@@ -19,6 +19,27 @@ describe('TokenStorage', () => {
     expect(storage.getToken()).toBeNull();
     expect(storage.getUsername()).toBeNull();
   });
+
+  it('recognizes the admin authority from a valid JWT payload', () => {
+    const storage = TestBed.inject(TokenStorage);
+    const payload = btoa(JSON.stringify({ scopes: ['ROLE_ADMIN'] }))
+      .replace(/=/g, '')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_');
+    storage.saveToken(`header.${payload}.signature`, 'admin');
+
+    expect(storage.isAdmin()).toBe(true);
+  });
+
+  it('does not recognize malformed or user JWTs as admin', () => {
+    const storage = TestBed.inject(TokenStorage);
+    storage.saveToken('not-a-jwt', 'traveler');
+    expect(storage.isAdmin()).toBe(false);
+
+    const payload = btoa(JSON.stringify({ scopes: ['ROLE_USER'] }));
+    storage.saveToken(`header.${payload}.signature`, 'traveler');
+    expect(storage.isAdmin()).toBe(false);
+  });
 });
 
 describe('DataService', () => {

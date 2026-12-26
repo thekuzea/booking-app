@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authInterceptor } from '../../app.interceptor';
+import { adminGuard } from './admin.guard';
 import { authGuard } from './auth.guard';
 import { TokenStorage } from './token.storage';
 
@@ -31,6 +32,35 @@ describe('authentication guard', () => {
     });
     expect(TestBed.runInInjectionContext(() => authGuard(null as never, null as never))).toBe(loginTree);
     expect(createUrlTree).toHaveBeenCalledWith(['/login']);
+  });
+});
+
+describe('admin guard', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('allows authenticated admins', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: TokenStorage, useValue: { isAuthenticated: () => true, isAdmin: () => true } },
+        { provide: Router, useValue: { createUrlTree: vi.fn() } }
+      ]
+    });
+
+    expect(TestBed.runInInjectionContext(() => adminGuard(null as never, null as never))).toBe(true);
+  });
+
+  it('redirects authenticated users without the admin role', () => {
+    const tripSearchTree = {} as UrlTree;
+    const createUrlTree = vi.fn(() => tripSearchTree);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: TokenStorage, useValue: { isAuthenticated: () => true, isAdmin: () => false } },
+        { provide: Router, useValue: { createUrlTree } }
+      ]
+    });
+
+    expect(TestBed.runInInjectionContext(() => adminGuard(null as never, null as never))).toBe(tripSearchTree);
+    expect(createUrlTree).toHaveBeenCalledWith(['/trip-search']);
   });
 });
 

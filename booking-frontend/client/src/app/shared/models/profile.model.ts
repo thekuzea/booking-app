@@ -16,3 +16,10 @@ export interface Profile {
   phoneNumber: string;
   role: string;
 }
+
+export interface ProfileSummary {
+  username: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+}

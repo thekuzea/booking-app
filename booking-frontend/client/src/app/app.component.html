@@ -4,8 +4,9 @@
 
   <a mat-button routerLink="/trip-search" *ngIf="isAuthenticated">Search trips</a>
   <a mat-button routerLink="/trip-list" *ngIf="isAuthenticated">All trips</a>
-  <a mat-button routerLink="/add-trip" *ngIf="isAuthenticated">Add trip</a>
-  <a mat-button routerLink="/add-plane" *ngIf="isAuthenticated">Add plane</a>
+  <a mat-button routerLink="/add-trip" *ngIf="isAdmin">Add trip</a>
+  <a mat-button routerLink="/add-plane" *ngIf="isAdmin">Add plane</a>
+  <a mat-button routerLink="/admin/users" *ngIf="isAdmin">Manage users</a>
   <a mat-button routerLink="/login" *ngIf="!isAuthenticated">Sign in</a>
   <a mat-button routerLink="/registration" *ngIf="!isAuthenticated">Register</a>
   <button mat-button type="button" *ngIf="isAuthenticated" (click)="logOut()">Sign out</button>

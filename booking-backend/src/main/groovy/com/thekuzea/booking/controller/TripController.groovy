@@ -4,6 +4,7 @@ import groovy.transform.TupleConstructor
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.validation.annotation.Validated
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -49,18 +50,21 @@ class TripController {
   }
 
   @PostMapping("/overlap")
+  @PreAuthorize("hasRole('ADMIN')")
   ResponseEntity<Boolean> hasOverlappingTrip(@RequestBody @Validated final TripDto trip) {
     final boolean hasOverlappingTrip = tripService.hasOverlappingTrip(trip)
     return ResponseEntity.status(HttpStatus.OK).body(hasOverlappingTrip)
   }
 
   @PostMapping
+  @PreAuthorize("hasRole('ADMIN')")
   ResponseEntity<TripResponseDto> addTrip(@RequestBody @Validated final TripDto trip) {
     final TripResponseDto savedTrip = tripService.save(trip)
     return ResponseEntity.status(HttpStatus.CREATED).body(savedTrip)
   }
 
   @PutMapping("/{id}")
+  @PreAuthorize("hasRole('ADMIN')")
   ResponseEntity<TripResponseDto> updateTrip(@PathVariable("id") final String id, @RequestBody @Validated final TripDto trip) {
     final TripResponseDto updatedTrip = tripService.update(id, trip)
     return ResponseEntity.status(HttpStatus.ACCEPTED).body(updatedTrip)

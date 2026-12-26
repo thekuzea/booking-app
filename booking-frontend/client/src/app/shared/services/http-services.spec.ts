@@ -51,6 +51,28 @@ describe('frontend HTTP services', () => {
     request.flush({ ...profile, role: 'USER' });
   });
 
+  it('searches profiles and promotes one to admin', () => {
+    const service = TestBed.inject(ProfileService);
+    service.search('ada').subscribe();
+    const searchRequest = http.expectOne(
+      'http://localhost:8080/profiles/search?query=ada'
+    );
+    expect(searchRequest.request.method).toBe('GET');
+    searchRequest.flush([]);
+
+    service.promoteToAdmin('user/one').subscribe();
+    const promoteRequest = http.expectOne(
+      'http://localhost:8080/profiles/user%2Fone/admin'
+    );
+    expect(promoteRequest.request.method).toBe('PUT');
+    promoteRequest.flush({
+      username: 'user/one',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      role: 'ROLE_ADMIN'
+    });
+  });
+
   it('loads locations with page parameters', () => {
     TestBed.inject(LocationService).findAll(2, 20).subscribe();
     const request = http.expectOne(

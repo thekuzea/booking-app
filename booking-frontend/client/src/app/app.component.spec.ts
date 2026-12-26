@@ -6,12 +6,17 @@ import { WelcomeComponent } from './main/welcome/welcome.component';
 import { TokenStorage } from './shared/services/token.storage';
 
 describe('application shell', () => {
-  let tokenStorage: { isAuthenticated: ReturnType<typeof vi.fn>; signOut: ReturnType<typeof vi.fn> };
+  let tokenStorage: {
+    isAuthenticated: ReturnType<typeof vi.fn>;
+    isAdmin: ReturnType<typeof vi.fn>;
+    signOut: ReturnType<typeof vi.fn>;
+  };
   let router: { navigate: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     tokenStorage = {
       isAuthenticated: vi.fn(() => true),
+      isAdmin: vi.fn(() => false),
       signOut: vi.fn()
     };
     router = { navigate: vi.fn(() => Promise.resolve(true)) };

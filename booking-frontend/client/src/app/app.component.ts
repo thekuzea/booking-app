@@ -16,6 +16,10 @@ export class AppComponent {
     return this.tokenStorage.isAuthenticated();
   }
 
+  get isAdmin(): boolean {
+    return this.tokenStorage.isAdmin();
+  }
+
   logOut(): void {
     this.tokenStorage.signOut();
     void this.router.navigate(['/login']);

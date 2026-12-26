@@ -59,4 +59,14 @@ class UserDetailsServiceImplTest {
       userDetailsService.loadUserByUsername("missing-user")
     })
   }
+
+  @Test
+  void loadUserByUsernameUsesPersistedAdminRole() {
+    when(profileRepository.findById("admin")).thenReturn(Optional.of(
+        new Profile(username: "admin", password: "encoded-password", role: "ROLE_ADMIN")))
+
+    final UserDetails result = userDetailsService.loadUserByUsername("admin")
+
+    assertEquals(["ROLE_ADMIN"], result.getAuthorities().collect { it.getAuthority() })
+  }
 }

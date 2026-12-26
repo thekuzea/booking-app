@@ -6,6 +6,9 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.security.core.userdetails.UserDetailsService
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 
@@ -54,12 +57,19 @@ abstract class ContractBase {
   @BeforeEach
   void configureContractTest() {
     RestAssuredMockMvc.mockMvc(mockMvc)
+    SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+        'admin', 'unused', [new SimpleGrantedAuthority('ROLE_ADMIN')]))
 
     defineAuthServiceMocks()
     defineProfileServiceMocks()
     definePlaneServiceMocks()
     defineLocationServiceMocks()
     defineTripServiceMocks()
+  }
+
+  @org.junit.jupiter.api.AfterEach
+  void clearSecurityContext() {
+    SecurityContextHolder.clearContext()
   }
 
   void defineAuthServiceMocks() {

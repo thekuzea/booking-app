@@ -129,13 +129,33 @@
         {{ booking.trip.cityOfDeparture }} to {{ booking.trip.cityOfArrival }}?
       </p>
       <p *ngIf="booking.replacesExistingSeat">
-        Your current seat on this trip will be released.
+        The selected user's current seat on this trip will be released.
       </p>
+      <div *ngIf="isAdmin" class="mb-3">
+        <label class="form-label" for="booking-profile-search">Assign seat to a user</label>
+        <input id="booking-profile-search" class="form-control" type="search" autocomplete="off"
+               [formControl]="profileSearch" placeholder="Type a username or name">
+        <p class="mt-2" *ngIf="searchingProfiles">Searching users...</p>
+        <div class="alert alert-danger mt-2" role="alert" *ngIf="profileSearchError">
+          {{ profileSearchError }}
+        </div>
+        <div class="list-group mt-2" *ngIf="profileMatches.length">
+          <button class="list-group-item list-group-item-action text-start" type="button"
+                  *ngFor="let profile of profileMatches" (click)="selectProfile(profile)">
+            {{ profile.firstName }} {{ profile.lastName }} ({{ profile.username }})
+          </button>
+        </div>
+        <p class="mt-2" *ngIf="selectedProfile">
+          Booking for {{ selectedProfile.firstName }} {{ selectedProfile.lastName }}
+          ({{ selectedProfile.username }}).
+        </p>
+      </div>
       <div class="d-flex justify-content-end gap-2">
         <button class="btn btn-outline-secondary" type="button" (click)="cancelSeatBooking()">
           Cancel
         </button>
         <button class="btn btn-primary" type="button" aria-label="Confirm seat booking"
+                [disabled]="isAdmin && !selectedProfile"
                 (click)="confirmSeatBooking()">Confirm</button>
       </div>
     </section>

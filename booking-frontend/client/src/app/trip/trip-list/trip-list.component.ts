@@ -1,5 +1,10 @@
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { FormControl } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, of, switchMap, tap, timer } from 'rxjs';
 import { PassengerSeat, Trip } from '../../shared/models/trip.model';
+import { ProfileSummary } from '../../shared/models/profile.model';
+import { ProfileService } from '../../shared/services/profile.service';
 import { TokenStorage } from '../../shared/services/token.storage';
 import { TripService } from '../../shared/services/trip.service';
 import { apiErrorMessage } from '../../shared/utils/api-error';
@@ -14,7 +19,10 @@ import { availableSeatsCount, seatGridColumnCount, seatsInPlaneOrder } from '../
 export class TripListComponent implements OnInit {
   private readonly tripService = inject(TripService);
   private readonly tokenStorage = inject(TokenStorage);
+  private readonly profileService = inject(ProfileService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
+  readonly profileSearch = new FormControl('', { nonNullable: true });
   readonly pageSize = 25;
   trips: Trip[] = [];
   offset = 0;
@@ -24,13 +32,56 @@ export class TripListComponent implements OnInit {
   loading = false;
   bookingSeat: string | null = null;
   detailsTrip: Trip | null = null;
-  pendingBooking: { trip: Trip; seat: PassengerSeat; replacesExistingSeat: boolean } | null = null;
+  pendingBooking: {
+    trip: Trip;
+    seat: PassengerSeat;
+    replacesExistingSeat: boolean;
+  } | null = null;
+  profileMatches: ProfileSummary[] = [];
+  selectedProfile: ProfileSummary | null = null;
+  searchingProfiles = false;
+  profileSearchError = '';
+
+  get isAdmin(): boolean {
+    return this.tokenStorage.isAdmin();
+  }
 
   get totalPages(): number {
     return this.totalItems ? Math.ceil(this.totalItems / this.pageSize) : 1;
   }
 
   ngOnInit(): void {
+    this.profileSearch.valueChanges.pipe(
+      tap(() => {
+        this.profileMatches = [];
+        this.selectedProfile = null;
+        this.profileSearchError = '';
+        if (this.pendingBooking) {
+          this.pendingBooking = { ...this.pendingBooking, replacesExistingSeat: false };
+        }
+      }),
+      switchMap(value => {
+        const query = value.trim();
+        if (!query || !this.isAdmin) {
+          this.searchingProfiles = false;
+          return of([]);
+        }
+        this.searchingProfiles = true;
+        return timer(2000).pipe(
+          switchMap(() => this.profileService.search(query)),
+          catchError(error => {
+            this.profileSearchError = apiErrorMessage(error, 'Unable to search profiles.');
+            return of([]);
+          })
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(profiles => {
+      const username = this.tokenStorage.getUsername();
+      this.profileMatches = profiles.filter(profile => profile.username !== username);
+      this.searchingProfiles = false;
+      this.changeDetectorRef.markForCheck();
+    });
     this.loadPage();
   }
 
@@ -94,15 +145,38 @@ export class TripListComponent implements OnInit {
     this.pendingBooking = {
       trip,
       seat,
-      replacesExistingSeat: trip.passengers.some(passenger =>
+      replacesExistingSeat: !this.isAdmin && trip.passengers.some(passenger =>
         passenger.assignedProfileUsername === username)
     };
+    this.selectedProfile = null;
+    this.profileMatches = [];
+    this.profileSearchError = '';
+    this.profileSearch.setValue('', { emitEvent: false });
+  }
+
+  selectProfile(profile: ProfileSummary): void {
+    if (!this.pendingBooking || profile.username === this.tokenStorage.getUsername()) {
+      return;
+    }
+
+    this.selectedProfile = profile;
+    this.pendingBooking = {
+      ...this.pendingBooking,
+      replacesExistingSeat: this.pendingBooking.trip.passengers.some(passenger =>
+        passenger.assignedProfileUsername === profile.username)
+    };
+    this.profileMatches = [];
+    this.profileSearch.setValue(`${profile.firstName} ${profile.lastName} (${profile.username})`, {
+      emitEvent: false
+    });
   }
 
   confirmSeatBooking(): void {
     const pendingBooking = this.pendingBooking;
     const username = this.tokenStorage.getUsername();
-    if (!pendingBooking || !username || this.bookingSeat) {
+    const profileId = this.isAdmin ? this.selectedProfile?.username : username;
+    if (!pendingBooking || !username || !profileId || this.bookingSeat ||
+        (this.isAdmin && profileId === username)) {
       return;
     }
 
@@ -112,7 +186,7 @@ export class TripListComponent implements OnInit {
     this.pendingBooking = null;
     this.tripService.bookForProfile({
       tripId: pendingBooking.trip.id,
-      profileId: username,
+      profileId,
       column: pendingBooking.seat.column,
       row: pendingBooking.seat.row
     }).subscribe({
@@ -133,5 +207,7 @@ export class TripListComponent implements OnInit {
 
   cancelSeatBooking(): void {
     this.pendingBooking = null;
+    this.selectedProfile = null;
+    this.profileMatches = [];
   }
 }

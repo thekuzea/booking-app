@@ -3,6 +3,8 @@ package com.thekuzea.booking.service.impl
 import groovy.transform.CompileStatic
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.ArgumentCaptor
 import org.mockito.InjectMocks
@@ -10,6 +12,10 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.context.SecurityContextHolder
 
 import com.thekuzea.booking.model.dto.TripDto
 import com.thekuzea.booking.model.dto.PageableResponseDto
@@ -30,6 +36,7 @@ import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.model.mapper.TripMapper
 import com.thekuzea.booking.repository.TripRepository
+import com.thekuzea.booking.repository.ProfileRepository
 
 import java.time.Instant
 import java.time.LocalDate
@@ -61,6 +68,9 @@ class TripServiceImplTest {
   private TripRepository tripRepository
 
   @Mock
+  private ProfileRepository profileRepository
+
+  @Mock
   private TripMapper tripMapper
 
   @Mock
@@ -68,6 +78,16 @@ class TripServiceImplTest {
 
   @InjectMocks
   private TripServiceImpl tripService
+
+  @BeforeEach
+  void authenticateAsUser() {
+    setAuthentication("profile-1", "ROLE_USER")
+  }
+
+  @AfterEach
+  void clearAuthentication() {
+    SecurityContextHolder.clearContext()
+  }
 
   @Test
   @DisplayName("""
@@ -174,6 +194,45 @@ class TripServiceImplTest {
           tripId: "trip-1", profileId: "profile-1", column: "B", row: 2))
     })
     verify(tripRepository, never()).save(any(Trip))
+  }
+
+  @Test
+  void bookForProfileRejectsUserBookingForAnotherProfile() {
+    assertThrows(AccessDeniedException, {
+      tripService.bookForProfile(new TripBookProfileDto(
+          tripId: "trip-1", profileId: "other-profile", column: "B", row: 2))
+    })
+    verify(tripRepository, never()).findById("trip-1")
+  }
+
+  @Test
+  void bookForProfileRejectsAdminBookingForSelf() {
+    setAuthentication("admin", "ROLE_ADMIN")
+    assertThrows(AccessDeniedException, {
+      tripService.bookForProfile(new TripBookProfileDto(
+          tripId: "trip-1", profileId: "admin", column: "B", row: 2))
+    })
+    verify(tripRepository, never()).findById("trip-1")
+  }
+
+  @Test
+  void bookForProfileAllowsAdminToBookForAnotherExistingProfile() {
+    setAuthentication("admin", "ROLE_ADMIN")
+    final PassengerSeat seat = new PassengerSeat(column: 'B' as char, row: 2, isAvailable: true)
+    final Trip trip = new Trip(id: "trip-1", passengerSeats: [seat] as Set)
+    when(profileRepository.existsById("traveler")).thenReturn(true)
+    when(tripRepository.findById("trip-1")).thenReturn(Optional.of(trip))
+
+    tripService.bookForProfile(new TripBookProfileDto(
+        tripId: "trip-1", profileId: "traveler", column: "B", row: 2))
+
+    assertEquals("traveler", seat.getAssignedProfileUsername())
+    verify(tripRepository).save(trip)
+  }
+
+  private static void setAuthentication(final String username, final String role) {
+    SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+        username, "unused", [new SimpleGrantedAuthority(role)]))
   }
 
   @Test

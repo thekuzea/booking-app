@@ -9,6 +9,8 @@ import {AddTripComponent} from "./trip/add-trip/add-trip.component";
 import {AddPlaneComponent} from "./plane/add-plane/add-plane.component";
 import {WelcomeComponent} from "./main/welcome/welcome.component";
 import { authGuard } from "./shared/services/auth.guard";
+import { adminGuard } from "./shared/services/admin.guard";
+import { AdminUsersComponent } from "./admin/admin-users/admin-users.component";
 
 const routes: Routes = [
   {
@@ -36,12 +38,17 @@ const routes: Routes = [
   {
     path: 'add-trip',
     component: AddTripComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, adminGuard]
   },
   {
     path: 'add-plane',
     component: AddPlaneComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, adminGuard]
+  },
+  {
+    path: 'admin/users',
+    component: AdminUsersComponent,
+    canActivate: [authGuard, adminGuard]
   },
   {
     path: '**',

@@ -1,17 +1,23 @@
 package com.thekuzea.booking.service.impl
 
 import groovy.transform.TupleConstructor
+import org.springframework.data.domain.PageRequest
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 import com.thekuzea.booking.model.constant.DefaultProfileConstants
+import com.thekuzea.booking.model.dto.ProfileSummaryDto
 import com.thekuzea.booking.model.dto.RegistrationProfileDto
 import com.thekuzea.booking.model.dto.RegistrationProfileResponseDto
 import com.thekuzea.booking.model.entity.Profile
 import com.thekuzea.booking.model.exception.PasswordMismatchException
 import com.thekuzea.booking.model.exception.ProfileAlreadyExistsException
+import com.thekuzea.booking.model.exception.ProfileNotFoundException
 import com.thekuzea.booking.model.mapper.ProfileMapper
+
 import com.thekuzea.booking.repository.ProfileRepository
 import com.thekuzea.booking.service.ProfileService
 
@@ -44,5 +50,33 @@ class ProfileServiceImpl implements ProfileService {
 
     final Profile savedProfile = profileRepository.save(profile)
     return profileMapper.toRegistrationProfileResponse(savedProfile)
+  }
+
+  @Override
+  List<ProfileSummaryDto> search(final String query) {
+    final String normalizedQuery = query?.trim()
+    if (!normalizedQuery) {
+      return []
+    }
+
+    return profileRepository
+        .findByUsernameContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+            normalizedQuery, normalizedQuery, normalizedQuery, PageRequest.of(0, 20))
+        .collect { Profile profile -> profileMapper.toProfileSummary(profile) }
+  }
+
+  @Override
+  @Transactional
+  ProfileSummaryDto promoteToAdmin(final String username) {
+    final String requesterUsername = SecurityContextHolder.getContext().getAuthentication().getName()
+    if (username == requesterUsername) {
+      throw new AccessDeniedException("You cannot assign the admin role to yourself.")
+    }
+
+    final Profile profile = profileRepository.findById(username)
+        .orElseThrow { new ProfileNotFoundException(username) }
+
+    profile.setRole(DefaultProfileConstants.ADMIN_PROFILE_ROLE)
+    return profileMapper.toProfileSummary(profileRepository.save(profile))
   }
 }

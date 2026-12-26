@@ -23,6 +23,7 @@ import { authInterceptor } from "./app.interceptor";
 import { AppRoutingModule } from "./app.routing";
 import { WelcomeComponent } from './main/welcome/welcome.component';
 import { AddPlaneComponent } from './plane/add-plane/add-plane.component';
+import { AdminUsersComponent } from './admin/admin-users/admin-users.component';
 import { LoginComponent } from './signing/login/login.component';
 import { RegistrationComponent } from './signing/registration/registration.component';
 import { AddTripComponent } from './trip/add-trip/add-trip.component';
@@ -39,6 +40,7 @@ import { TripSearchComponent } from './trip/trip-search/trip-search.component';
     TripListComponent,
     AddTripComponent,
     AddPlaneComponent,
+    AdminUsersComponent,
     WelcomeComponent
   ],
   imports: [

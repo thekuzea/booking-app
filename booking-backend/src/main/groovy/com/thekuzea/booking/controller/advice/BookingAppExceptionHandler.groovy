@@ -4,6 +4,7 @@ import io.github.resilience4j.ratelimiter.RequestNotPermitted
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.AuthenticationException
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ControllerAdvice
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -18,6 +19,7 @@ import com.thekuzea.booking.model.exception.PlaneAlreadyExistsException
 import com.thekuzea.booking.model.exception.PlaneNotAssignedToTripException
 import com.thekuzea.booking.model.exception.PlaneNotFoundException
 import com.thekuzea.booking.model.exception.ProfileAlreadyExistsException
+import com.thekuzea.booking.model.exception.ProfileNotFoundException
 import com.thekuzea.booking.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.model.exception.TripNotFoundException
 
@@ -79,9 +81,21 @@ class BookingAppExceptionHandler {
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorDto)
   }
 
+  @ExceptionHandler(AccessDeniedException)
+  ResponseEntity<ErrorDto> handleAccessDeniedException(final AccessDeniedException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "ACCESS_DENIED", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(errorDto)
+  }
+
   @ExceptionHandler(TripNotFoundException)
   ResponseEntity<ErrorDto> handleTripNotFoundException(final TripNotFoundException e) {
     final ErrorDto errorDto = new ErrorDto(SOURCE, "TRIP_NOT_FOUND", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorDto)
+  }
+
+  @ExceptionHandler(ProfileNotFoundException)
+  ResponseEntity<ErrorDto> handleProfileNotFoundException(final ProfileNotFoundException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "PROFILE_NOT_FOUND", e.getMessage(), false)
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorDto)
   }
 

@@ -8,8 +8,10 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.security.core.userdetails.User
 import org.springframework.security.core.userdetails.UserDetailsService
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 
@@ -19,6 +21,8 @@ import com.thekuzea.booking.model.dto.LoginUserDto
 import static org.mockito.Mockito.verify
 import static org.mockito.Mockito.when
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
@@ -90,6 +94,46 @@ class JwtSecurityIntegrationTest {
     verify(userDetailsService).loadUserByUsername(USERNAME)
   }
 
+  @Test
+  void rejectsUserAtAdminOnlyEndpoint() {
+    final String token = jwtTokenUtil.generateToken(new LoginUserDto(username: USERNAME))
+
+    mockMvc.perform(get("/__jwt-admin-test__").header("Authorization", "Bearer " + token))
+        .andExpect(status().isForbidden())
+  }
+
+  @Test
+  void acceptsAdminAtAdminOnlyEndpoint() {
+    when(userDetailsService.loadUserByUsername(USERNAME)).thenReturn(
+        User.withUsername(USERNAME).password("unused").authorities("ROLE_ADMIN").build())
+    final String token = jwtTokenUtil.generateToken(new LoginUserDto(username: USERNAME))
+
+    mockMvc.perform(get("/__jwt-admin-test__").header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk())
+        .andExpect(content().string("admin"))
+  }
+
+  @Test
+  void rejectsUserAtProfileAdministrationServiceMethods() {
+    final String token = jwtTokenUtil.generateToken(new LoginUserDto(username: USERNAME))
+
+    mockMvc.perform(get("/profiles/search?query=traveler").header("Authorization", "Bearer " + token))
+        .andExpect(status().isForbidden())
+    mockMvc.perform(put("/profiles/traveler/admin").header("Authorization", "Bearer " + token))
+        .andExpect(status().isForbidden())
+  }
+
+  @Test
+  void rejectsUserBookingForAnotherProfileInTheService() {
+    final String token = jwtTokenUtil.generateToken(new LoginUserDto(username: USERNAME))
+
+    mockMvc.perform(post("/trips/book-for-profile")
+        .header("Authorization", "Bearer " + token)
+        .contentType(MediaType.APPLICATION_JSON)
+        .content('{"tripId":"trip-1","profileId":"another-user","column":"A","row":1}'))
+        .andExpect(status().isForbidden())
+  }
+
   private static JwtTokenUtil tokenUtil(final String secret, final long validitySeconds) {
     return new JwtTokenUtil(new JwtProperties(
         secret: secret,
@@ -106,6 +150,12 @@ class JwtSecurityIntegrationTest {
     @GetMapping("/__jwt-security-test__")
     String authenticated() {
       return "authenticated"
+    }
+
+    @GetMapping("/__jwt-admin-test__")
+    @PreAuthorize("hasRole('ADMIN')")
+    String adminOnly() {
+      return "admin"
     }
   }
 }

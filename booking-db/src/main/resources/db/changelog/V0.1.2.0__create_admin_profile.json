@@ -1,0 +1,28 @@
+{
+  "databaseChangeLog": [
+    {
+      "changeSet": {
+        "id": "create-initial-admin-profile",
+        "author": "booking-app",
+        "changes": [
+          {
+            "insertOne": {
+              "collectionName": "profiles",
+              "document": {
+                "$rawJson": {
+                  "_id": "admin",
+                  "username": "admin",
+                  "firstName": "Application",
+                  "lastName": "Administrator",
+                  "email": "admin@example.com",
+                  "password": "$2a$12$m02hTDpzihlpYXrqV/KaueBRtYmvGmHV17IZQ3R1UyHY04g5s.7Dq",
+                  "role": "ROLE_ADMIN"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

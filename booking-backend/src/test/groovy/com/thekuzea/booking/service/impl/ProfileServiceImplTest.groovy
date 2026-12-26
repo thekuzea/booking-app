@@ -2,24 +2,33 @@ package com.thekuzea.booking.service.impl
 
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.authority.SimpleGrantedAuthority
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.data.domain.PageRequest
 
 import com.thekuzea.booking.model.constant.DefaultProfileConstants
 import com.thekuzea.booking.model.dto.RegistrationProfileDto
 import com.thekuzea.booking.model.dto.RegistrationProfileResponseDto
+import com.thekuzea.booking.model.dto.ProfileSummaryDto
 import com.thekuzea.booking.model.entity.Profile
 import com.thekuzea.booking.model.exception.PasswordMismatchException
 import com.thekuzea.booking.model.exception.ProfileAlreadyExistsException
 import com.thekuzea.booking.model.mapper.ProfileMapper
+
 import com.thekuzea.booking.repository.ProfileRepository
 
 import static org.junit.jupiter.api.Assertions.assertEquals
 import static org.junit.jupiter.api.Assertions.assertSame
 import static org.junit.jupiter.api.Assertions.assertThrows
+import static org.junit.jupiter.api.Assertions.assertTrue
 import static org.mockito.ArgumentMatchers.any
 import static org.mockito.Mockito.never
 import static org.mockito.Mockito.verify
@@ -39,6 +48,11 @@ class ProfileServiceImplTest {
 
   @InjectMocks
   private ProfileServiceImpl profileService
+
+  @AfterEach
+  void clearAuthentication() {
+    SecurityContextHolder.clearContext()
+  }
 
   @Test
   @DisplayName("""
@@ -98,6 +112,48 @@ class ProfileServiceImplTest {
 
     verify(profileMapper, never()).toProfileEntity(any(RegistrationProfileDto))
     verify(profileRepository, never()).save(any(Profile))
+  }
+
+  @Test
+  void searchReturnsOnlyProfileSummariesForTheQuery() {
+    final Profile profile = new Profile(username: "traveler", firstName: "Ada", lastName: "Lovelace", role: "ROLE_USER")
+    final ProfileSummaryDto summary = new ProfileSummaryDto(username: "traveler", role: "ROLE_USER")
+    when(profileRepository
+        .findByUsernameContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+            "ada", "ada", "ada", PageRequest.of(0, 20))).thenReturn([profile])
+    when(profileMapper.toProfileSummary(profile)).thenReturn(summary)
+
+    final List<ProfileSummaryDto> results = profileService.search(" ada ")
+
+    assertEquals(1, results.size())
+    assertEquals("traveler", results.get(0).getUsername())
+    assertEquals("ROLE_USER", results.get(0).getRole())
+  }
+
+  @Test
+  void searchReturnsEmptyForBlankQuery() {
+    assertTrue(profileService.search("  ").isEmpty())
+    verify(profileRepository, never())
+        .findByUsernameContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+            any(String), any(String), any(String), any(PageRequest))
+  }
+
+  @Test
+  void promoteToAdminUpdatesRoleAndRejectsSelfPromotion() {
+    SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+        "admin", "unused", [new SimpleGrantedAuthority("ROLE_ADMIN")]))
+    final Profile user = new Profile(username: "traveler", role: "ROLE_USER")
+    final ProfileSummaryDto summary = new ProfileSummaryDto(username: "traveler", role: "ROLE_ADMIN")
+    when(profileRepository.findById("traveler")).thenReturn(Optional.of(user))
+    when(profileRepository.save(user)).thenReturn(user)
+    when(profileMapper.toProfileSummary(user)).thenReturn(summary)
+
+    final ProfileSummaryDto result = profileService.promoteToAdmin("traveler")
+
+    assertEquals("ROLE_ADMIN", result.getRole())
+    verify(profileRepository).save(user)
+    assertThrows(AccessDeniedException, { profileService.promoteToAdmin("admin") })
+    verify(profileRepository, never()).findById("admin")
   }
 
   private static RegistrationProfileDto registrationRequest(final String confirmation = "plain") {

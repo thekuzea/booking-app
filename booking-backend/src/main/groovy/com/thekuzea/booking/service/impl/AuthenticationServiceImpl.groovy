@@ -37,6 +37,7 @@ class AuthenticationServiceImpl implements AuthenticationService {
     final Authentication authentication = authenticationManager.authenticate(authenticationToken)
     SecurityContextHolder.getContext().setAuthentication(authentication)
 
-    return jwtTokenUtil.generateToken(loginUserDto)
+    final String role = authentication.getAuthorities().iterator().next().getAuthority()
+    return jwtTokenUtil.generateToken(loginUserDto, role)
   }
 }

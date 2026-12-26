@@ -4,6 +4,9 @@ import groovy.transform.CompileStatic
 import groovy.transform.TupleConstructor
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.core.Authentication
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -14,15 +17,16 @@ import com.thekuzea.booking.model.dto.TripResponseDto
 import com.thekuzea.booking.model.dto.TripSearchDto
 import com.thekuzea.booking.model.entity.PassengerSeat
 import com.thekuzea.booking.model.entity.Trip
-import com.thekuzea.booking.model.enums.TripClass
 import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
 import com.thekuzea.booking.model.exception.PlaneAlreadyAssignedException
+import com.thekuzea.booking.model.exception.ProfileNotFoundException
 import com.thekuzea.booking.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.model.exception.TripNotFoundException
 import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.model.mapper.TripMapper
 import com.thekuzea.booking.repository.TripRepository
+import com.thekuzea.booking.repository.ProfileRepository
 import com.thekuzea.booking.service.TripService
 
 import java.time.Instant
@@ -37,6 +41,8 @@ import java.time.ZonedDateTime
 class TripServiceImpl implements TripService {
 
   private final TripRepository tripRepository
+
+  private final ProfileRepository profileRepository
 
   private final TripMapper tripMapper
 
@@ -195,6 +201,18 @@ class TripServiceImpl implements TripService {
   @Override
   @Transactional
   void bookForProfile(final TripBookProfileDto booking) {
+    final Authentication authentication = SecurityContextHolder.getContext().getAuthentication()
+    final String requesterUsername = authentication.getName()
+    final boolean isAdmin = authentication.getAuthorities()
+        .any { authority -> authority.getAuthority() == "ROLE_ADMIN" }
+
+    if (isAdmin ? booking.getProfileId() == requesterUsername : booking.getProfileId() != requesterUsername) {
+      throw new AccessDeniedException("You are not allowed to book a seat for this profile.")
+    }
+    if (isAdmin && !profileRepository.existsById(booking.getProfileId())) {
+      throw new ProfileNotFoundException(booking.getProfileId())
+    }
+
     final Trip trip = tripRepository.findById(booking.getTripId())
         .orElseThrow(() -> new TripNotFoundException(booking.getTripId()))
 

@@ -65,13 +65,13 @@ class JwtTokenUtil {
         claims.getExpiration().after(new Date())
   }
 
-  String generateToken(final LoginUserDto loginUserDto) {
-    return doGenerateToken(loginUserDto.getUsername())
+  String generateToken(final LoginUserDto loginUserDto, final String role = DefaultProfileConstants.DEFAULT_PROFILE_ROLE) {
+    return doGenerateToken(loginUserDto.getUsername(), role)
   }
 
-  private String doGenerateToken(final String subject) {
+  private String doGenerateToken(final String subject, final String role) {
     final Map<String, Object> claims = [
-        scopes: [DefaultProfileConstants.DEFAULT_PROFILE_ROLE]
+        scopes: [role]
     ]
 
     final Date issuedAt = new Date()

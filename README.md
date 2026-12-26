@@ -58,10 +58,11 @@ assigned plane's row and column dimensions; booking updates the selected seat's
 availability and records the profile username. The plane itself is stored as a
 MongoDB document reference.
 
-`booking-db` currently has one Liquibase changeset: it creates the `locations`
-collection and seeds the location catalog. The other backend collections are
-modeled by Spring Data; they are not currently created or seeded by a Liquibase
-changeset.
+`booking-db` uses Liquibase changesets to seed the location catalog and create
+the initial admin profile. Before applying the admin-profile changeset, replace
+`REPLACE_WITH_BCRYPT_HASH` with a BCrypt-encoded password for the initial
+`admin` account. Profile documents otherwise use Spring Data-managed
+collections.
 
 ## API capabilities
 
@@ -71,6 +72,8 @@ token generation require a valid bearer token.
 | Method and path | Capability |
 | --- | --- |
 | `POST /profiles/registration` | Register a profile. |
+| `GET /profiles/search?query=...` | Search profiles for admin booking and role management (admin only; at most 20 results). |
+| `PUT /profiles/{username}/admin` | Promote another profile to admin (admin only). |
 | `POST /tokens/generate-token` | Authenticate a profile and return an access token. |
 | `GET /locations` | List locations. |
 | `GET /planes` | List planes. |
@@ -93,8 +96,10 @@ the reverse route at the requested return time.
 - Passwords are encoded with BCrypt. Access tokens are signed JWTs and are
   configured to expire after five hours.
 - The default profile role is assigned at registration. The current HTTP
-  security configuration requires authentication for protected routes but does
-  not define separate role-based permissions per route.
+  security configuration requires authentication for protected routes.
+- Only admins can create or update trips, add planes, search profiles, or
+  promote another profile to admin. Users can book only their own seats; admins
+  can book for another profile but not themselves.
 - Rate limiting is enabled for general API routes, authentication, and profile
   registration. Limits and refresh periods can be configured through the
   `GLOBAL_RATELIMITER_*`, `AUTHENTICATION_RATELIMITER_*`, and

@@ -27,7 +27,8 @@ class UserDetailsServiceImpl implements UserDetailsService {
         .orElseThrow(() -> new UsernameNotFoundException("Invalid username or password."))
 
     final Set<GrantedAuthority> grantedAuthorities = new HashSet<>()
-    grantedAuthorities.add(new SimpleGrantedAuthority(DefaultProfileConstants.DEFAULT_PROFILE_ROLE))
+    final String role = profile.getRole() ?: DefaultProfileConstants.DEFAULT_PROFILE_ROLE
+    grantedAuthorities.add(new SimpleGrantedAuthority(role))
 
     return new User(profile.getUsername(), profile.getPassword(), grantedAuthorities)
   }

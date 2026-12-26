@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageableResponse } from '../../shared/models/pageable-response.model';
 import { Location, Trip, TripBookingRequest } from '../../shared/models/trip.model';
 import { LocationService } from '../../shared/services/location.service';
+import { ProfileService } from '../../shared/services/profile.service';
 import { TokenStorage } from '../../shared/services/token.storage';
 import { TripService } from '../../shared/services/trip.service';
 import { TripSearchComponent } from './trip-search.component';
@@ -31,7 +32,8 @@ describe('TripSearchComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         { provide: LocationService, useValue: { findAllItems: findLocations } },
-        { provide: TokenStorage, useValue: { getUsername: () => 'traveler' } },
+        { provide: TokenStorage, useValue: { getUsername: () => 'traveler', isAdmin: () => false } },
+        { provide: ProfileService, useValue: { search: () => of([]) } },
         {
           provide: TripService,
           useValue: {

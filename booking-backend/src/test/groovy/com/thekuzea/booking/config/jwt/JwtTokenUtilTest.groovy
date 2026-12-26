@@ -68,6 +68,14 @@ class JwtTokenUtilTest {
   }
 
   @Test
+  void generateTokenIncludesPersistedAdminRole() {
+    final String token = jwtTokenUtil.generateToken(
+        new LoginUserDto(username: "admin"), "ROLE_ADMIN")
+
+    assertEquals(["ROLE_ADMIN"], jwtTokenUtil.getClaimFromToken(token, { claims -> claims.get("scopes") }))
+  }
+
+  @Test
   @DisplayName("""
     GIVEN: A generated token and matching user details
     WHEN: Validating the token
