@@ -16,9 +16,12 @@ import com.thekuzea.booking.model.dto.ErrorDto
 import com.thekuzea.booking.model.dto.ErrorsDto
 import com.thekuzea.booking.trip.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.trip.model.exception.PassengerSeatNotFoundException
+import com.thekuzea.booking.trip.model.exception.TripPlaneAlreadyAssignedException
+import com.thekuzea.booking.trip.model.exception.TripPlaneNotAssignedException
+import com.thekuzea.booking.trip.model.exception.TripPlaneNotFoundException
+import com.thekuzea.booking.trip.model.exception.TripProfileNotFoundException
 import com.thekuzea.booking.user.model.exception.PasswordMismatchException
 import com.thekuzea.booking.plane.model.exception.PlaneAlreadyExistsException
-import com.thekuzea.booking.plane.model.exception.PlaneNotAssignedToTripException
 import com.thekuzea.booking.plane.model.exception.PlaneNotFoundException
 import com.thekuzea.booking.user.model.exception.ProfileAlreadyExistsException
 import com.thekuzea.booking.trip.model.exception.TripAlreadyExistsException
@@ -222,7 +225,7 @@ class BookingAppExceptionHandlerTest {
     """)
   void handlesUnassignedPlaneAsBadRequest() {
     final ResponseEntity<ErrorDto> response = exceptionHandler.handlePlaneNotAssignedToTripException(
-        new PlaneNotAssignedToTripException()
+        new TripPlaneNotAssignedException()
     )
 
     assertErrorResponse(response, HttpStatus.BAD_REQUEST, "PLANE_NOT_ASSIGNED_TO_TRIP")
@@ -240,6 +243,30 @@ class BookingAppExceptionHandlerTest {
         exceptionHandler.handlePlaneNotFoundException(new PlaneNotFoundException("plane-1"))
 
     assertErrorResponse(response, HttpStatus.NOT_FOUND, "PLANE_NOT_FOUND")
+  }
+
+  @Test
+  void handlesTripPlaneConflictAsConflict() {
+    final ResponseEntity<ErrorDto> response =
+        exceptionHandler.handlePlaneAlreadyAssignedException(new TripPlaneAlreadyAssignedException())
+
+    assertErrorResponse(response, HttpStatus.CONFLICT, "PLANE_ALREADY_ASSIGNED")
+  }
+
+  @Test
+  void handlesMissingTripPlaneAsNotFound() {
+    final ResponseEntity<ErrorDto> response =
+        exceptionHandler.handleTripPlaneNotFoundException(new TripPlaneNotFoundException("plane-1"))
+
+    assertErrorResponse(response, HttpStatus.NOT_FOUND, "PLANE_NOT_FOUND")
+  }
+
+  @Test
+  void handlesMissingTripProfileAsNotFound() {
+    final ResponseEntity<ErrorDto> response =
+        exceptionHandler.handleTripProfileNotFoundException(new TripProfileNotFoundException("profile-1"))
+
+    assertErrorResponse(response, HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND")
   }
 
   private static void assertErrorResponse(

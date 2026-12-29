@@ -23,20 +23,23 @@ import com.thekuzea.booking.trip.model.dto.TripSearchDto
 import com.thekuzea.booking.trip.model.dto.TripResponseDto
 import com.thekuzea.booking.trip.model.dto.TripBookProfileDto
 import com.thekuzea.booking.trip.model.entity.PassengerSeat
-import com.thekuzea.booking.plane.model.entity.Plane
 import com.thekuzea.booking.trip.model.entity.Trip
 import com.thekuzea.booking.trip.model.enums.TripClass
-import com.thekuzea.booking.trip.model.enums.TripType
 import com.thekuzea.booking.trip.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.trip.model.exception.PassengerSeatNotFoundException
-import com.thekuzea.booking.plane.model.exception.PlaneAlreadyAssignedException
+import com.thekuzea.booking.trip.model.exception.TripPlaneAlreadyAssignedException
+import com.thekuzea.booking.trip.model.exception.TripPlaneNotAssignedException
+import com.thekuzea.booking.trip.model.exception.TripPlaneNotFoundException
+import com.thekuzea.booking.trip.model.exception.TripProfileNotFoundException
+import com.thekuzea.booking.trip.model.value.TripPlaneDetails
 import com.thekuzea.booking.trip.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.trip.model.exception.TripNotFoundException
 import com.thekuzea.booking.model.mapper.PageableResponseMapper
-import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.trip.model.mapper.TripMapper
 import com.thekuzea.booking.trip.repository.TripRepository
-import com.thekuzea.booking.user.repository.ProfileRepository
+import com.thekuzea.booking.trip.service.port.TripLocationTimezoneLookup
+import com.thekuzea.booking.trip.service.port.TripPlaneLookup
+import com.thekuzea.booking.trip.service.port.TripProfileLookup
 
 import java.time.Instant
 import java.time.LocalDate
@@ -52,6 +55,10 @@ import static org.mockito.ArgumentMatchers.any
 import static org.mockito.Mockito.verify
 import static org.mockito.Mockito.never
 import static org.mockito.Mockito.when
+import static org.mockito.Mockito.lenient
+import static org.mockito.ArgumentMatchers.anyString
+import static org.mockito.ArgumentMatchers.eq
+import static org.mockito.ArgumentMatchers.nullable
 
 @CompileStatic
 @ExtendWith(MockitoExtension)
@@ -68,7 +75,13 @@ class TripServiceImplTest {
   private TripRepository tripRepository
 
   @Mock
-  private ProfileRepository profileRepository
+  private TripPlaneLookup tripPlaneLookup
+
+  @Mock
+  private TripLocationTimezoneLookup tripLocationTimezoneLookup
+
+  @Mock
+  private TripProfileLookup tripProfileLookup
 
   @Mock
   private TripMapper tripMapper
@@ -82,6 +95,7 @@ class TripServiceImplTest {
   @BeforeEach
   void authenticateAsUser() {
     setAuthentication("profile-1", "ROLE_USER")
+    lenient().when(tripLocationTimezoneLookup.findTimezone(any(), any())).thenReturn(Optional.of("UTC"))
   }
 
   @AfterEach
@@ -220,7 +234,7 @@ class TripServiceImplTest {
     setAuthentication("admin", "ROLE_ADMIN")
     final PassengerSeat seat = new PassengerSeat(column: 'B' as char, row: 2, isAvailable: true)
     final Trip trip = new Trip(id: "trip-1", passengerSeats: [seat] as Set)
-    when(profileRepository.existsById("traveler")).thenReturn(true)
+    when(tripProfileLookup.existsByUsername("traveler")).thenReturn(true)
     when(tripRepository.findById("trip-1")).thenReturn(Optional.of(trip))
 
     tripService.bookForProfile(new TripBookProfileDto(
@@ -228,6 +242,18 @@ class TripServiceImplTest {
 
     assertEquals("traveler", seat.getAssignedProfileUsername())
     verify(tripRepository).save(trip)
+  }
+
+  @Test
+  void bookForProfileRejectsAdminBookingForMissingProfile() {
+    setAuthentication("admin", "ROLE_ADMIN")
+    when(tripProfileLookup.existsByUsername("missing-profile")).thenReturn(false)
+
+    assertThrows(TripProfileNotFoundException, {
+      tripService.bookForProfile(new TripBookProfileDto(
+          tripId: "trip-1", profileId: "missing-profile", column: "B", row: 2))
+    })
+    verify(tripRepository, never()).findById("trip-1")
   }
 
   private static void setAuthentication(final String username, final String role) {
@@ -256,7 +282,7 @@ class TripServiceImplTest {
     when(tripRepository.findSpecifiedTrips(
         "Country A", "A", outboundStart, outboundEnd, "Country B", "B", TripClass.ECONOMY, 2L, 1))
         .thenReturn([trip])
-    when(tripMapper.toTripResponseDto(trip)).thenReturn(new TripResponseDto(cityOfDeparture: "A"))
+    stubTripResponse(trip, new TripResponseDto(cityOfDeparture: "A"))
 
     final PageableResponseDto<TripResponseDto> result = tripService.getSpecifiedTrip(request, 1, 2)
 
@@ -317,7 +343,7 @@ class TripServiceImplTest {
     when(tripRepository.findSpecifiedTrips(
         "Country B", "B", returnStart, returnEnd, "Country A", "A", null, 0L, 1))
         .thenReturn([inboundTrip])
-    when(tripMapper.toTripResponseDto(inboundTrip)).thenReturn(new TripResponseDto(cityOfDeparture: "B"))
+    stubTripResponse(inboundTrip, new TripResponseDto(cityOfDeparture: "B"))
 
     final PageableResponseDto<TripResponseDto> result = tripService.getSpecifiedTrip(request, 1, 1)
 
@@ -335,11 +361,11 @@ class TripServiceImplTest {
     """)
   void hasOverlappingTripReportsPlaneUnavailable() {
     final TripDto request = tripRequest()
-    final Plane plane = new Plane(id: "plane-1", numberOfRows: 1, numberOfColumns: 1)
+    final TripPlaneDetails plane = new TripPlaneDetails("plane-1", "Plane", 1, 1)
     when(tripMapper.toTripEntity(request)).thenReturn(new Trip(
-        departureTimestamp: DEPARTURE_INSTANT, arrivalTimestamp: ARRIVAL_INSTANT, plane: plane))
-    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
-        plane, ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(true)
+        departureTimestamp: DEPARTURE_INSTANT, arrivalTimestamp: ARRIVAL_INSTANT, planeId: plane.getId()))
+    when(tripRepository.existsByPlaneIdAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
+        plane.getId(), ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(true)
 
     assertTrue(tripService.hasOverlappingTrip(request))
   }
@@ -356,18 +382,21 @@ class TripServiceImplTest {
     final Trip trip = new Trip(id: "existing-trip-id", countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set,
-        plane: new Plane(id: "plane-1", numberOfRows: 1, numberOfColumns: 1))
+        planeId: "plane-1")
     final Trip savedTrip = new Trip(id: "trip-1", countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
-        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set)
+        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set,
+        planeId: "plane-1")
     final TripResponseDto response = new TripResponseDto(id: "trip-1", cityOfDeparture: "A")
     when(tripMapper.toTripEntity(request)).thenReturn(trip)
+    when(tripPlaneLookup.findById("plane-1"))
+        .thenReturn(Optional.of(new TripPlaneDetails("plane-1", "Plane", 1, 1)))
     when(tripRepository.existsMatchingTrip(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
-    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
-        trip.getPlane(), ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(false)
+    when(tripRepository.existsByPlaneIdAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
+        "plane-1", ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(false)
     when(tripRepository.insert(any(Trip))).thenReturn(savedTrip)
-    when(tripMapper.toTripResponseDto(savedTrip)).thenReturn(response)
+    stubTripResponse(savedTrip, response)
 
     final TripResponseDto result = tripService.save(request)
 
@@ -389,12 +418,14 @@ class TripServiceImplTest {
     final Trip trip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, passengerSeats: [] as Set,
-        plane: new Plane(id: "plane-1", numberOfRows: 2, numberOfColumns: 3))
+        planeId: "plane-1")
     when(tripMapper.toTripEntity(any(TripDto))).thenReturn(trip)
+    when(tripPlaneLookup.findById("plane-1"))
+        .thenReturn(Optional.of(new TripPlaneDetails("plane-1", "Plane", 2, 3)))
     when(tripRepository.existsMatchingTrip(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
-    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
-        trip.getPlane(), ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(false)
+    when(tripRepository.existsByPlaneIdAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
+        "plane-1", ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(false)
     when(tripRepository.insert(any(Trip))).thenReturn(new Trip(
         countryOfDeparture: "Country A", cityOfDeparture: "A", departureTimestamp: DEPARTURE_INSTANT,
         countryOfArrival: "Country B", cityOfArrival: "B", arrivalTimestamp: ARRIVAL_INSTANT,
@@ -426,7 +457,9 @@ class TripServiceImplTest {
     when(tripMapper.toTripEntity(any(TripDto))).thenReturn(new Trip(
         countryOfDeparture: "Country A", cityOfDeparture: "A", departureTimestamp: DEPARTURE_INSTANT,
         countryOfArrival: "Country B", cityOfArrival: "B", tripClass: TripClass.ECONOMY,
-        plane: new Plane(id: "plane-1", numberOfRows: 1, numberOfColumns: 1)))
+        planeId: "plane-1"))
+    when(tripPlaneLookup.findById("plane-1"))
+        .thenReturn(Optional.of(new TripPlaneDetails("plane-1", "Plane", 1, 1)))
     when(tripRepository.existsMatchingTrip(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(true)
 
@@ -437,6 +470,24 @@ class TripServiceImplTest {
   }
 
   @Test
+  void saveThrowsTripOwnedNotFoundWhenPlaneLookupFails() {
+    when(tripMapper.toTripEntity(any(TripDto))).thenReturn(new Trip(planeId: "missing-plane"))
+    when(tripPlaneLookup.findById("missing-plane")).thenReturn(Optional.empty())
+
+    assertThrows(TripPlaneNotFoundException, { tripService.save(tripRequest()) })
+    verify(tripRepository, never()).insert(any(Trip))
+  }
+
+  @Test
+  void saveThrowsWhenNoPlaneWasProvided() {
+    when(tripMapper.toTripEntity(any(TripDto))).thenReturn(new Trip())
+
+    assertThrows(TripPlaneNotAssignedException, { tripService.save(tripRequest()) })
+    verify(tripPlaneLookup, never()).findById(any())
+    verify(tripRepository, never()).insert(any(Trip))
+  }
+
+  @Test
   @DisplayName("""
     GIVEN: A trip that overlaps another trip assigned to the same plane
     WHEN: Saving the trip
@@ -444,17 +495,18 @@ class TripServiceImplTest {
     AND: Do not insert the trip
     """)
   void saveThrowsWhenPlaneIsAlreadyAssignedDuringTripTime() {
-    final Plane plane = new Plane(id: "plane-1", numberOfRows: 1, numberOfColumns: 1)
+    final TripPlaneDetails plane = new TripPlaneDetails("plane-1", "Plane", 1, 1)
     final Trip trip = new Trip(countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
-        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, plane: plane)
+        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, planeId: plane.getId())
     when(tripMapper.toTripEntity(any(TripDto))).thenReturn(trip)
+    when(tripPlaneLookup.findById("plane-1")).thenReturn(Optional.of(plane))
     when(tripRepository.existsMatchingTrip(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY)).thenReturn(false)
-    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
-        plane, ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(true)
+    when(tripRepository.existsByPlaneIdAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
+        plane.getId(), ARRIVAL_INSTANT, DEPARTURE_INSTANT)).thenReturn(true)
 
-    assertThrows(PlaneAlreadyAssignedException, { tripService.save(tripRequest()) })
+    assertThrows(TripPlaneAlreadyAssignedException, { tripService.save(tripRequest()) })
     verify(tripRepository, never()).insert(any(Trip))
   }
 
@@ -481,10 +533,10 @@ class TripServiceImplTest {
     when(tripRepository.existsMatchingTripExceptId(
         "Country A updated", "A updated", UPDATE_INSTANT, "Country B updated", "C", TripClass.BUSINESS,
         "trip-1")).thenReturn(false)
-    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThanAndIdNot(
-        currentTrip.getPlane(), UPDATE_INSTANT, UPDATE_INSTANT, "trip-1")).thenReturn(false)
+    when(tripRepository.existsByPlaneIdAndDepartureTimestampLessThanAndArrivalTimestampGreaterThanAndIdNot(
+        currentTrip.getPlaneId(), UPDATE_INSTANT, UPDATE_INSTANT, "trip-1")).thenReturn(false)
     when(tripRepository.save(any(Trip))).thenReturn(currentTrip)
-    when(tripMapper.toTripResponseDto(currentTrip)).thenReturn(new TripResponseDto(cityOfArrival: "C"))
+    stubTripResponse(currentTrip, new TripResponseDto(cityOfArrival: "C"))
 
     final TripResponseDto result = tripService.update("trip-1", request)
 
@@ -529,18 +581,18 @@ class TripServiceImplTest {
     AND: Do not save the trip
     """)
   void updateThrowsWhenPlaneIsAlreadyAssignedDuringTripTime() {
-    final Plane plane = new Plane(id: "plane-1", numberOfRows: 1, numberOfColumns: 1)
+    final TripPlaneDetails plane = new TripPlaneDetails("plane-1", "Plane", 1, 1)
     final Trip currentTrip = new Trip(id: "trip-1", countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_INSTANT, countryOfArrival: "Country B", cityOfArrival: "B",
-        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, plane: plane)
+        arrivalTimestamp: ARRIVAL_INSTANT, tripClass: TripClass.ECONOMY, planeId: plane.getId())
     when(tripMapper.toTripEntity(any(TripDto))).thenReturn(new Trip(arrivalTimestamp: UPDATE_INSTANT))
     when(tripRepository.findById("trip-1")).thenReturn(Optional.of(currentTrip))
     when(tripRepository.existsMatchingTripExceptId(
         "Country A", "A", DEPARTURE_INSTANT, "Country B", "B", TripClass.ECONOMY, "trip-1")).thenReturn(false)
-    when(tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThanAndIdNot(
-        plane, UPDATE_INSTANT, DEPARTURE_INSTANT, "trip-1")).thenReturn(true)
+    when(tripRepository.existsByPlaneIdAndDepartureTimestampLessThanAndArrivalTimestampGreaterThanAndIdNot(
+        plane.getId(), UPDATE_INSTANT, DEPARTURE_INSTANT, "trip-1")).thenReturn(true)
 
-    assertThrows(PlaneAlreadyAssignedException, {
+    assertThrows(TripPlaneAlreadyAssignedException, {
       tripService.update("trip-1", new TripDto(arrivalTimestamp: UPDATE_TIMESTAMP))
     })
     verify(tripRepository, never()).save(any(Trip))
@@ -567,5 +619,10 @@ class TripServiceImplTest {
     return new TripDto(countryOfDeparture: "Country A", cityOfDeparture: "A",
         departureTimestamp: DEPARTURE_TIMESTAMP, countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: ARRIVAL_TIMESTAMP, tripClass: TripClass.ECONOMY, isOneway: oneway, planeId: "plane-1")
+  }
+
+  private void stubTripResponse(final Trip trip, final TripResponseDto response) {
+    when(tripMapper.toTripResponseDto(
+        eq(trip), nullable(TripPlaneDetails), anyString(), anyString())).thenReturn(response)
   }
 }

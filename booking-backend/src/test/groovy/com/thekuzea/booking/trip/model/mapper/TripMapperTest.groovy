@@ -9,25 +9,20 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.modelmapper.ModelMapper
 import org.mockito.InjectMocks
-import org.mockito.Mock
 import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 
 import com.thekuzea.booking.trip.model.dto.PassengerSeatDto
 import com.thekuzea.booking.trip.model.dto.TripDto
 import com.thekuzea.booking.trip.model.dto.TripResponseDto
-import com.thekuzea.booking.location.model.entity.Location
 import com.thekuzea.booking.trip.model.entity.PassengerSeat
-import com.thekuzea.booking.plane.model.entity.Plane
 import com.thekuzea.booking.trip.model.entity.Trip
 import com.thekuzea.booking.trip.model.enums.TripClass
-import com.thekuzea.booking.location.repository.LocationRepository
-import com.thekuzea.booking.plane.repository.PlaneRepository
+import com.thekuzea.booking.trip.model.value.TripPlaneDetails
 
 import static org.junit.jupiter.api.Assertions.assertEquals
 import static org.junit.jupiter.api.Assertions.assertNotNull
 import static org.junit.jupiter.api.Assertions.assertTrue
-import static org.mockito.Mockito.when
 
 @CompileStatic
 @ExtendWith(MockitoExtension)
@@ -38,12 +33,6 @@ class TripMapperTest {
 
   @Spy
   private PassengerSeatMapper passengerSeatMapper = new PassengerSeatMapper(modelMapper)
-
-  @Mock
-  private PlaneRepository planeRepository
-
-  @Mock
-  private LocationRepository locationRepository
 
   @InjectMocks
   private TripMapper tripMapper
@@ -60,14 +49,10 @@ class TripMapperTest {
         departureTimestamp: Instant.parse("2026-01-10T09:00:00Z"),
         countryOfArrival: "Country B", cityOfArrival: "B",
         arrivalTimestamp: Instant.parse("2026-01-10T11:00:00Z"), tripClass: TripClass.ECONOMY,
-        passengerSeats: [] as Set,
-        plane: new Plane(id: "plane-1", name: "Airbus A320", numberOfRows: 2, numberOfColumns: 3))
-    when(locationRepository.findByCountryAndCity("Country A", "A"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity("Country B", "B"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
+        passengerSeats: [] as Set, planeId: "plane-1")
 
-    final TripResponseDto response = tripMapper.toTripResponseDto(trip)
+    final TripResponseDto response = tripMapper.toTripResponseDto(
+        trip, new TripPlaneDetails("plane-1", "Airbus A320", 2, 3), "UTC", "UTC")
 
     assertEquals("trip-1", response.getId())
     assertEquals("Country A", response.getCountryOfDeparture())
@@ -99,12 +84,7 @@ class TripMapperTest {
         arrivalTimestamp: Instant.parse("2026-01-10T11:00:00Z"),
         passengerSeats: [new PassengerSeat(column: 'B' as char, row: 2, isAvailable: true)] as Set
     )
-    when(locationRepository.findByCountryAndCity("Country A", "A"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-    when(locationRepository.findByCountryAndCity("Country B", "B"))
-        .thenReturn(Optional.of(new Location(timezone: "UTC")))
-
-    final TripResponseDto response = tripMapper.toTripResponseDto(trip)
+    final TripResponseDto response = tripMapper.toTripResponseDto(trip, null, "UTC", "UTC")
 
     assertEquals(1, response.getPassengers().size())
     final PassengerSeatDto passenger = response.getPassengers().iterator().next()
@@ -117,8 +97,7 @@ class TripMapperTest {
   @DisplayName("""
     GIVEN: A trip DTO with a valid plane identifier
     WHEN: Mapping it to an entity
-    THEN: Preserve trip fields
-    AND: Resolve the plane
+    THEN: Preserve trip fields and the plane identifier
     """)
   void toTripEntityMapsTripDtoFieldsAndPlaneId() {
     final TripDto dto = new TripDto(
@@ -132,8 +111,6 @@ class TripMapperTest {
         tripClass: TripClass.ECONOMY,
         planeId: "plane-1"
     )
-    when(planeRepository.findById("plane-1")).thenReturn(Optional.of(new Plane(id: "plane-1")))
-
     final Trip trip = tripMapper.toTripEntity(dto)
 
     assertEquals("Country A", trip.getCountryOfDeparture())
@@ -143,7 +120,7 @@ class TripMapperTest {
     assertEquals(dto.getDepartureTimestamp().toInstant(), trip.getDepartureTimestamp())
     assertEquals(dto.getArrivalTimestamp().toInstant(), trip.getArrivalTimestamp())
     assertEquals(TripClass.ECONOMY, trip.getTripClass())
-    assertNotNull(trip.getPlane())
-    assertEquals("plane-1", trip.getPlane().getId())
+    assertNotNull(trip.getPlaneId())
+    assertEquals("plane-1", trip.getPlaneId())
   }
 }

@@ -1,7 +1,6 @@
 package com.thekuzea.booking.trip.model.dto
 
 import java.time.ZonedDateTime
-import com.thekuzea.booking.plane.model.dto.PlaneResponseDto
 
 class TripResponseDto {
 
@@ -21,5 +20,5 @@ class TripResponseDto {
 
   Set<PassengerSeatDto> passengers
 
-  PlaneResponseDto plane
+  TripPlaneResponseDto plane
 }

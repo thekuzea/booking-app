@@ -4,11 +4,11 @@ import java.time.Instant
 
 import org.springframework.data.annotation.Id
 import org.springframework.data.mongodb.core.mapping.Document
-import org.springframework.data.mongodb.core.mapping.DocumentReference
+import org.springframework.data.mongodb.core.mapping.Field
+import org.springframework.data.mongodb.core.mapping.FieldType
 
 import com.thekuzea.booking.trip.model.enums.TripClass
-import com.thekuzea.booking.plane.model.exception.PlaneNotAssignedToTripException
-import com.thekuzea.booking.plane.model.entity.Plane
+import com.thekuzea.booking.trip.model.exception.TripPlaneNotAssignedException
 
 @Document(collection = "trips")
 class Trip {
@@ -32,18 +32,18 @@ class Trip {
 
   Set<PassengerSeat> passengerSeats
 
-  @DocumentReference
-  Plane plane
+  @Field(value = "plane", targetType = FieldType.OBJECT_ID)
+  String planeId
 
-  void initializePassengerSeats() {
+  void initializePassengerSeats(final int numberOfRows, final int numberOfColumns) {
     passengerSeats = new LinkedHashSet<>()
 
-    if (plane == null) {
-      throw new PlaneNotAssignedToTripException()
+    if (planeId == null) {
+      throw new TripPlaneNotAssignedException()
     }
 
-    for (int row = 1; row <= plane.getNumberOfRows(); row++) {
-      for (int columnIndex = 0; columnIndex < plane.getNumberOfColumns(); columnIndex++) {
+    for (int row = 1; row <= numberOfRows; row++) {
+      for (int columnIndex = 0; columnIndex < numberOfColumns; columnIndex++) {
         final char column = ('A'.charAt(0) + columnIndex) as char
 
         passengerSeats.add(

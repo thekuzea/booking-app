@@ -19,15 +19,21 @@ import com.thekuzea.booking.trip.model.entity.PassengerSeat
 import com.thekuzea.booking.trip.model.entity.Trip
 import com.thekuzea.booking.trip.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.trip.model.exception.PassengerSeatNotFoundException
-import com.thekuzea.booking.plane.model.exception.PlaneAlreadyAssignedException
-import com.thekuzea.booking.user.model.exception.ProfileNotFoundException
+import com.thekuzea.booking.trip.model.exception.TripLocationNotFoundException
+import com.thekuzea.booking.trip.model.exception.TripPlaneAlreadyAssignedException
+import com.thekuzea.booking.trip.model.exception.TripPlaneNotAssignedException
+import com.thekuzea.booking.trip.model.exception.TripPlaneNotFoundException
+import com.thekuzea.booking.trip.model.exception.TripProfileNotFoundException
 import com.thekuzea.booking.trip.model.exception.TripAlreadyExistsException
 import com.thekuzea.booking.trip.model.exception.TripNotFoundException
+import com.thekuzea.booking.trip.model.value.TripPlaneDetails
 import com.thekuzea.booking.model.mapper.PageableResponseMapper
 import com.thekuzea.booking.trip.model.mapper.TripMapper
 import com.thekuzea.booking.trip.repository.TripRepository
-import com.thekuzea.booking.user.repository.ProfileRepository
 import com.thekuzea.booking.trip.service.TripService
+import com.thekuzea.booking.trip.service.port.TripLocationTimezoneLookup
+import com.thekuzea.booking.trip.service.port.TripPlaneLookup
+import com.thekuzea.booking.trip.service.port.TripProfileLookup
 
 import java.time.Instant
 import java.time.LocalDate
@@ -42,7 +48,11 @@ class TripServiceImpl implements TripService {
 
   private final TripRepository tripRepository
 
-  private final ProfileRepository profileRepository
+  private final TripPlaneLookup tripPlaneLookup
+
+  private final TripLocationTimezoneLookup tripLocationTimezoneLookup
+
+  private final TripProfileLookup tripProfileLookup
 
   private final TripMapper tripMapper
 
@@ -52,7 +62,7 @@ class TripServiceImpl implements TripService {
   PageableResponseDto<TripResponseDto> getAll(final int offset, final int size) {
     final PageRequest pageable = PageRequest.of(offset, size)
     final Page<TripResponseDto> page = tripRepository.findAll(pageable)
-        .map { Trip trip -> tripMapper.toTripResponseDto(trip) }
+        .map { Trip trip -> toTripResponseDto(trip) }
 
     return pageableResponseMapper.toPageableResponseDto(page)
   }
@@ -137,7 +147,8 @@ class TripServiceImpl implements TripService {
   TripResponseDto save(final TripDto tripDto) {
     final Trip trip = tripMapper.toTripEntity(tripDto)
     trip.setId(null)
-    trip.initializePassengerSeats()
+    final TripPlaneDetails plane = requirePlane(trip.getPlaneId())
+    trip.initializePassengerSeats(plane.getNumberOfRows(), plane.getNumberOfColumns())
 
     if (tripRepository.existsMatchingTrip(
         trip.getCountryOfDeparture(), trip.getCityOfDeparture(), trip.getDepartureTimestamp(),
@@ -146,11 +157,11 @@ class TripServiceImpl implements TripService {
       throw new TripAlreadyExistsException()
     }
     if (tripOverlapsExistingTrip(trip)) {
-      throw new PlaneAlreadyAssignedException()
+      throw new TripPlaneAlreadyAssignedException()
     }
 
     final Trip savedTrip = tripRepository.insert(trip)
-    return tripMapper.toTripResponseDto(savedTrip)
+    return toTripResponseDto(savedTrip)
   }
 
   @Override
@@ -188,14 +199,14 @@ class TripServiceImpl implements TripService {
       throw new TripAlreadyExistsException()
     }
 
-    if (tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThanAndIdNot(
-        currentTrip.getPlane(), currentTrip.getArrivalTimestamp(), currentTrip.getDepartureTimestamp(), id
+    if (tripRepository.existsByPlaneIdAndDepartureTimestampLessThanAndArrivalTimestampGreaterThanAndIdNot(
+        currentTrip.getPlaneId(), currentTrip.getArrivalTimestamp(), currentTrip.getDepartureTimestamp(), id
     )) {
-      throw new PlaneAlreadyAssignedException()
+      throw new TripPlaneAlreadyAssignedException()
     }
 
     final Trip savedTrip = tripRepository.save(currentTrip)
-    return tripMapper.toTripResponseDto(savedTrip)
+    return toTripResponseDto(savedTrip)
   }
 
   @Override
@@ -209,8 +220,8 @@ class TripServiceImpl implements TripService {
     if (isAdmin ? booking.getProfileId() == requesterUsername : booking.getProfileId() != requesterUsername) {
       throw new AccessDeniedException("You are not allowed to book a seat for this profile.")
     }
-    if (isAdmin && !profileRepository.existsById(booking.getProfileId())) {
-      throw new ProfileNotFoundException(booking.getProfileId())
+    if (isAdmin && !tripProfileLookup.existsByUsername(booking.getProfileId())) {
+      throw new TripProfileNotFoundException(booking.getProfileId())
     }
 
     final Trip trip = tripRepository.findById(booking.getTripId())
@@ -249,7 +260,31 @@ class TripServiceImpl implements TripService {
   }
 
   private List<TripResponseDto> toTripResponseDtoList(final List<Trip> trips) {
-    return trips.collect { Trip trip -> tripMapper.toTripResponseDto(trip) }
+    return trips.collect { Trip trip -> toTripResponseDto(trip) }
+  }
+
+  private TripResponseDto toTripResponseDto(final Trip trip) {
+    final TripPlaneDetails plane = trip.getPlaneId() == null
+        ? null
+        : tripPlaneLookup.findById(trip.getPlaneId()).orElse(null)
+    final String departureTimezone = tripLocationTimezoneLookup
+        .findTimezone(trip.getCountryOfDeparture(), trip.getCityOfDeparture())
+        .orElseThrow(() -> new TripLocationNotFoundException(
+            trip.getCountryOfDeparture(), trip.getCityOfDeparture()))
+    final String arrivalTimezone = tripLocationTimezoneLookup
+        .findTimezone(trip.getCountryOfArrival(), trip.getCityOfArrival())
+        .orElseThrow(() -> new TripLocationNotFoundException(
+            trip.getCountryOfArrival(), trip.getCityOfArrival()))
+
+    return tripMapper.toTripResponseDto(trip, plane, departureTimezone, arrivalTimezone)
+  }
+
+  private TripPlaneDetails requirePlane(final String planeId) {
+    if (planeId == null) {
+      throw new TripPlaneNotAssignedException()
+    }
+    return tripPlaneLookup.findById(planeId)
+        .orElseThrow(() -> new TripPlaneNotFoundException(planeId))
   }
 
   private static Instant toInstant(final ZonedDateTime timestamp) {
@@ -257,8 +292,8 @@ class TripServiceImpl implements TripService {
   }
 
   private boolean tripOverlapsExistingTrip(final Trip trip) {
-    return tripRepository.existsByPlaneAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
-        trip.getPlane(), trip.getArrivalTimestamp(), trip.getDepartureTimestamp()
+    return tripRepository.existsByPlaneIdAndDepartureTimestampLessThanAndArrivalTimestampGreaterThan(
+        trip.getPlaneId(), trip.getArrivalTimestamp(), trip.getDepartureTimestamp()
     )
   }
 }

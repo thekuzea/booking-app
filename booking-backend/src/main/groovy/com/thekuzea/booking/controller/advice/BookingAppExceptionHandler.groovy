@@ -13,10 +13,12 @@ import com.thekuzea.booking.model.dto.ErrorDto
 import com.thekuzea.booking.model.dto.ErrorsDto
 import com.thekuzea.booking.trip.model.exception.PassengerSeatAlreadyBookedException
 import com.thekuzea.booking.trip.model.exception.PassengerSeatNotFoundException
+import com.thekuzea.booking.trip.model.exception.TripPlaneAlreadyAssignedException
+import com.thekuzea.booking.trip.model.exception.TripPlaneNotAssignedException
+import com.thekuzea.booking.trip.model.exception.TripPlaneNotFoundException
+import com.thekuzea.booking.trip.model.exception.TripProfileNotFoundException
 import com.thekuzea.booking.user.model.exception.PasswordMismatchException
-import com.thekuzea.booking.plane.model.exception.PlaneAlreadyAssignedException
 import com.thekuzea.booking.plane.model.exception.PlaneAlreadyExistsException
-import com.thekuzea.booking.plane.model.exception.PlaneNotAssignedToTripException
 import com.thekuzea.booking.plane.model.exception.PlaneNotFoundException
 import com.thekuzea.booking.user.model.exception.ProfileAlreadyExistsException
 import com.thekuzea.booking.user.model.exception.ProfileNotFoundException
@@ -63,8 +65,8 @@ class BookingAppExceptionHandler {
     return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto)
   }
 
-  @ExceptionHandler(PlaneAlreadyAssignedException)
-  ResponseEntity<ErrorDto> handlePlaneAlreadyAssignedException(final PlaneAlreadyAssignedException e) {
+  @ExceptionHandler(TripPlaneAlreadyAssignedException)
+  ResponseEntity<ErrorDto> handlePlaneAlreadyAssignedException(final TripPlaneAlreadyAssignedException e) {
     final ErrorDto errorDto = new ErrorDto(SOURCE, "PLANE_ALREADY_ASSIGNED", e.getMessage(), false)
     return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto)
   }
@@ -99,6 +101,12 @@ class BookingAppExceptionHandler {
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorDto)
   }
 
+  @ExceptionHandler(TripProfileNotFoundException)
+  ResponseEntity<ErrorDto> handleTripProfileNotFoundException(final TripProfileNotFoundException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "PROFILE_NOT_FOUND", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorDto)
+  }
+
   @ExceptionHandler(PassengerSeatNotFoundException)
   ResponseEntity<ErrorDto> handlePassengerSeatNotFoundException(final PassengerSeatNotFoundException e) {
     final ErrorDto errorDto = new ErrorDto(SOURCE, "PASSENGER_SEAT_NOT_FOUND", e.getMessage(), false)
@@ -117,14 +125,20 @@ class BookingAppExceptionHandler {
     return ResponseEntity.status(HttpStatus.CONFLICT).body(errorDto)
   }
 
-  @ExceptionHandler(PlaneNotAssignedToTripException)
-  ResponseEntity<ErrorDto> handlePlaneNotAssignedToTripException(final PlaneNotAssignedToTripException e) {
+  @ExceptionHandler(TripPlaneNotAssignedException)
+  ResponseEntity<ErrorDto> handlePlaneNotAssignedToTripException(final TripPlaneNotAssignedException e) {
     final ErrorDto errorDto = new ErrorDto(SOURCE, "PLANE_NOT_ASSIGNED_TO_TRIP", e.getMessage(), false)
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorDto)
   }
 
   @ExceptionHandler(PlaneNotFoundException)
   ResponseEntity<ErrorDto> handlePlaneNotFoundException(final PlaneNotFoundException e) {
+    final ErrorDto errorDto = new ErrorDto(SOURCE, "PLANE_NOT_FOUND", e.getMessage(), false)
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorDto)
+  }
+
+  @ExceptionHandler(TripPlaneNotFoundException)
+  ResponseEntity<ErrorDto> handleTripPlaneNotFoundException(final TripPlaneNotFoundException e) {
     final ErrorDto errorDto = new ErrorDto(SOURCE, "PLANE_NOT_FOUND", e.getMessage(), false)
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorDto)
   }
