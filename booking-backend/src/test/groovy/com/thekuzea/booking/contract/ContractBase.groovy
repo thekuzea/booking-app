@@ -12,17 +12,17 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 
-import com.thekuzea.booking.model.dto.LocationResponseDto
+import com.thekuzea.booking.location.model.dto.LocationResponseDto
 import com.thekuzea.booking.model.dto.PageableResponseDto
-import com.thekuzea.booking.model.dto.PlaneResponseDto
-import com.thekuzea.booking.model.dto.RegistrationProfileResponseDto
-import com.thekuzea.booking.model.dto.TripResponseDto
-import com.thekuzea.booking.model.dto.TripSearchDto
-import com.thekuzea.booking.service.AuthenticationService
-import com.thekuzea.booking.service.LocationService
-import com.thekuzea.booking.service.PlaneService
-import com.thekuzea.booking.service.ProfileService
-import com.thekuzea.booking.service.TripService
+import com.thekuzea.booking.plane.model.dto.PlaneResponseDto
+import com.thekuzea.booking.user.model.dto.RegistrationProfileResponseDto
+import com.thekuzea.booking.trip.model.dto.TripResponseDto
+import com.thekuzea.booking.trip.model.dto.TripSearchDto
+import com.thekuzea.booking.user.service.AuthenticationService
+import com.thekuzea.booking.location.service.LocationService
+import com.thekuzea.booking.plane.service.PlaneService
+import com.thekuzea.booking.user.service.ProfileService
+import com.thekuzea.booking.trip.service.TripService
 
 import static org.mockito.ArgumentMatchers.any
 import static org.mockito.ArgumentMatchers.anyInt

@@ -11,7 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.springframework.security.core.userdetails.UserDetails
 
 import com.thekuzea.booking.config.jwt.props.JwtProperties
-import com.thekuzea.booking.model.dto.LoginUserDto
+import com.thekuzea.booking.user.model.dto.LoginUserDto
 
 import static org.junit.jupiter.api.Assertions.assertEquals
 import static org.junit.jupiter.api.Assertions.assertFalse

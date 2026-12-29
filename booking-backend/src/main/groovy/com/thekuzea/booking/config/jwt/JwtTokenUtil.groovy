@@ -3,7 +3,7 @@ package com.thekuzea.booking.config.jwt
 import groovy.util.logging.Slf4j
 
 import com.thekuzea.booking.config.jwt.props.JwtProperties
-import com.thekuzea.booking.model.constant.DefaultProfileConstants
+import com.thekuzea.booking.user.model.constant.DefaultProfileConstants
 import io.jsonwebtoken.Claims
 import io.jsonwebtoken.JwtException
 import io.jsonwebtoken.Jwts
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component
 import java.util.function.Function
 import javax.crypto.SecretKey
 
-import com.thekuzea.booking.model.dto.LoginUserDto
+import com.thekuzea.booking.user.model.dto.LoginUserDto
 
 @Slf4j
 @Component

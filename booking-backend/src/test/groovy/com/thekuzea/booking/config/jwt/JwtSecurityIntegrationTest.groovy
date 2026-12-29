@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 
 import com.thekuzea.booking.config.jwt.props.JwtProperties
-import com.thekuzea.booking.model.dto.LoginUserDto
+import com.thekuzea.booking.user.model.dto.LoginUserDto
 
 import static org.mockito.Mockito.verify
 import static org.mockito.Mockito.when

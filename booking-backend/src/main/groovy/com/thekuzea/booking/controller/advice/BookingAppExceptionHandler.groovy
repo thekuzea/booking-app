@@ -11,17 +11,17 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 
 import com.thekuzea.booking.model.dto.ErrorDto
 import com.thekuzea.booking.model.dto.ErrorsDto
-import com.thekuzea.booking.model.exception.PassengerSeatAlreadyBookedException
-import com.thekuzea.booking.model.exception.PassengerSeatNotFoundException
-import com.thekuzea.booking.model.exception.PasswordMismatchException
-import com.thekuzea.booking.model.exception.PlaneAlreadyAssignedException
-import com.thekuzea.booking.model.exception.PlaneAlreadyExistsException
-import com.thekuzea.booking.model.exception.PlaneNotAssignedToTripException
-import com.thekuzea.booking.model.exception.PlaneNotFoundException
-import com.thekuzea.booking.model.exception.ProfileAlreadyExistsException
-import com.thekuzea.booking.model.exception.ProfileNotFoundException
-import com.thekuzea.booking.model.exception.TripAlreadyExistsException
-import com.thekuzea.booking.model.exception.TripNotFoundException
+import com.thekuzea.booking.trip.model.exception.PassengerSeatAlreadyBookedException
+import com.thekuzea.booking.trip.model.exception.PassengerSeatNotFoundException
+import com.thekuzea.booking.user.model.exception.PasswordMismatchException
+import com.thekuzea.booking.plane.model.exception.PlaneAlreadyAssignedException
+import com.thekuzea.booking.plane.model.exception.PlaneAlreadyExistsException
+import com.thekuzea.booking.plane.model.exception.PlaneNotAssignedToTripException
+import com.thekuzea.booking.plane.model.exception.PlaneNotFoundException
+import com.thekuzea.booking.user.model.exception.ProfileAlreadyExistsException
+import com.thekuzea.booking.user.model.exception.ProfileNotFoundException
+import com.thekuzea.booking.trip.model.exception.TripAlreadyExistsException
+import com.thekuzea.booking.trip.model.exception.TripNotFoundException
 
 @ControllerAdvice
 class BookingAppExceptionHandler {
