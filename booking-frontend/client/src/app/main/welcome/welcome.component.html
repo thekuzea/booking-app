@@ -1,10 +1,44 @@
-<section class="trip-form card p-4">
-  <h1>Air Booking</h1>
-  <p>Find a flight, choose an available seat, and book it for your profile.</p>
-  <div class="d-flex flex-wrap gap-2">
-    <a *ngIf="isAuthenticated" class="btn btn-primary" routerLink="/trip-search">Search trips</a>
-    <a *ngIf="isAuthenticated" class="btn btn-outline-primary" routerLink="/trip-list">Browse all trips</a>
-    <a *ngIf="!isAuthenticated" class="btn btn-primary" routerLink="/login">Sign in</a>
-    <a *ngIf="!isAuthenticated" class="btn btn-outline-primary" routerLink="/registration">Create an account</a>
+<section class="welcome-layout">
+  <div class="welcome-copy">
+    <p class="eyebrow">A better way to get there</p>
+    <h1>Make room for <span>what’s next.</span></h1>
+    <p class="welcome-description">
+      Find the right flight, choose your seat, and make your next journey yours.
+    </p>
+    <div class="welcome-actions">
+      <a *ngIf="isAuthenticated" class="btn btn-primary" routerLink="/trip-search">Find a trip</a>
+      <a *ngIf="isAuthenticated" class="btn btn-outline-primary" routerLink="/trip-list">Browse all trips</a>
+      <a *ngIf="!isAuthenticated" class="btn btn-primary" routerLink="/registration">Create your account</a>
+      <a *ngIf="!isAuthenticated" class="btn btn-outline-primary" routerLink="/login">Sign in</a>
+    </div>
+    <div class="welcome-highlights">
+      <span>Simple trip search</span>
+      <span>Choose your seat</span>
+      <span>Manage bookings</span>
+    </div>
   </div>
+
+  <aside class="journey-card" aria-label="Plan your next journey">
+    <div class="journey-card-top">
+      <span class="journey-label">YOUR NEXT JOURNEY</span>
+      <span class="journey-dot" aria-hidden="true"></span>
+    </div>
+    <div class="route-preview" aria-hidden="true">
+      <div class="route-stop">
+        <span class="route-marker"></span>
+        <span class="route-city">Somewhere</span>
+        <span class="route-country">Your next departure</span>
+      </div>
+      <div class="route-line"><span>✈</span></div>
+      <div class="route-stop route-stop-end">
+        <span class="route-marker"></span>
+        <span class="route-city">Anywhere</span>
+        <span class="route-country">A new destination</span>
+      </div>
+    </div>
+    <div class="journey-card-footer">
+      <span>Choose a destination that feels like you.</span>
+      <span class="journey-arrow" aria-hidden="true">↗</span>
+    </div>
+  </aside>
 </section>

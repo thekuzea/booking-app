@@ -1,15 +1,20 @@
-<mat-toolbar color="primary">
-  <a class="brand" routerLink="/">Air Booking</a>
+<mat-toolbar class="app-toolbar">
+  <a class="brand" routerLink="/" aria-label="Air Booking home">
+    <span class="brand-mark" aria-hidden="true">A</span>
+    Air Booking
+  </a>
   <span class="nav-spacer"></span>
 
-  <a mat-button routerLink="/trip-search" *ngIf="isAuthenticated">Search trips</a>
-  <a mat-button routerLink="/trip-list" *ngIf="isAuthenticated">All trips</a>
-  <a mat-button routerLink="/add-trip" *ngIf="isAdmin">Add trip</a>
-  <a mat-button routerLink="/add-plane" *ngIf="isAdmin">Add plane</a>
-  <a mat-button routerLink="/admin/users" *ngIf="isAdmin">Manage users</a>
-  <a mat-button routerLink="/login" *ngIf="!isAuthenticated">Sign in</a>
-  <a mat-button routerLink="/registration" *ngIf="!isAuthenticated">Register</a>
-  <button mat-button type="button" *ngIf="isAuthenticated" (click)="logOut()">Sign out</button>
+  <nav class="app-navigation" aria-label="Main navigation">
+    <a mat-button routerLink="/trip-search" routerLinkActive="nav-active" *ngIf="isAuthenticated">Search trips</a>
+    <a mat-button routerLink="/trip-list" routerLinkActive="nav-active" *ngIf="isAuthenticated">All trips</a>
+    <a mat-button routerLink="/add-trip" routerLinkActive="nav-active" *ngIf="isAdmin">Add trip</a>
+    <a mat-button routerLink="/add-plane" routerLinkActive="nav-active" *ngIf="isAdmin">Add plane</a>
+    <a mat-button routerLink="/admin/users" routerLinkActive="nav-active" *ngIf="isAdmin">Manage users</a>
+    <a mat-button routerLink="/login" routerLinkActive="nav-active" *ngIf="!isAuthenticated">Sign in</a>
+    <a mat-button class="nav-register" routerLink="/registration" *ngIf="!isAuthenticated">Get started</a>
+    <button mat-button type="button" *ngIf="isAuthenticated" (click)="logOut()">Sign out</button>
+  </nav>
 </mat-toolbar>
 
 <main class="app-content">

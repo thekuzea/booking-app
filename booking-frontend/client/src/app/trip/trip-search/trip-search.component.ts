@@ -54,8 +54,8 @@ export class TripSearchComponent implements OnInit {
   readonly searchForm = this.formBuilder.nonNullable.group({
     departureLocationId: ['', Validators.required],
     arrivalLocationId: ['', Validators.required],
-    departureDate: [''],
-    returningDate: [''],
+    departureDate: [null as Date | null],
+    returningDate: [null as Date | null],
     isOneway: [null as boolean | null, Validators.required],
     tripClass: ['' as '' | 'ECONOMY' | 'BUSINESS']
   });
@@ -117,7 +117,7 @@ export class TripSearchComponent implements OnInit {
   onTripTypeChanged(): void {
     const returnControl = this.searchForm.controls.returningDate;
     if (this.searchForm.controls.isOneway.value === true) {
-      returnControl.setValue('');
+      returnControl.setValue(null);
       returnControl.disable();
     } else {
       returnControl.enable();
@@ -161,12 +161,16 @@ export class TripSearchComponent implements OnInit {
       isOneway: form.isOneway
     };
     if (form.departureDate) {
-      const departureRange = localDateRangeInZoneToIso(form.departureDate, departureLocation.timezone);
+      const departureRange = localDateRangeInZoneToIso(
+        this.toLocalDateString(form.departureDate), departureLocation.timezone
+      );
       request.departureTimestamp = departureRange.start;
       request.departureTimestampEndExclusive = departureRange.endExclusive;
     }
     if (!form.isOneway && form.returningDate) {
-      const returnRange = localDateRangeInZoneToIso(form.returningDate, arrivalLocation.timezone);
+      const returnRange = localDateRangeInZoneToIso(
+        this.toLocalDateString(form.returningDate), arrivalLocation.timezone
+      );
       request.arrivalTimestamp = returnRange.start;
       request.arrivalTimestampEndExclusive = returnRange.endExclusive;
     }
@@ -281,6 +285,13 @@ export class TripSearchComponent implements OnInit {
 
   closeSeatDetails(): void {
     this.detailsTrip = null;
+  }
+
+  private toLocalDateString(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   private loadResults(request: TripSearchRequest, offset: number): void {

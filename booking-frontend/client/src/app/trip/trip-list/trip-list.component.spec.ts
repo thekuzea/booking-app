@@ -162,7 +162,8 @@ describe('TripListComponent', () => {
     expect(seatButtons[2].getAttribute('aria-label')).toBe('Seat C1 unavailable');
 
     const seatGrid = fixture.nativeElement.querySelector('.seat-grid') as HTMLElement;
-    expect(seatGrid.style.gridTemplateColumns).toBe('repeat(6, minmax(3rem, 1fr))');
+    expect(seatGrid.style.gridTemplateRows).toBe('repeat(6, 2.75rem)');
+    expect(seatGrid.style.gridAutoColumns).toBe('2.75rem');
 
     const trip = fixture.componentInstance.detailsTrip!;
     expect(fixture.componentInstance.seatGridColumnCount({

@@ -1,0 +1,92 @@
+.app-toolbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-height: 76px;
+  height: auto;
+  padding: 0 clamp(1rem, 5vw, 4.5rem);
+  border-bottom: 1px solid rgb(226 232 240 / 75%);
+  background: rgb(255 255 255 / 92%);
+  color: #17243b;
+  box-shadow: 0 4px 18px rgb(23 36 59 / 4%);
+  backdrop-filter: blur(14px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.brand-mark {
+  display: inline-grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 0.7rem;
+  background: #2457d6;
+  color: white;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.app-navigation {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.app-navigation a[mat-button],
+.app-navigation button[mat-button] {
+  min-width: auto;
+  border-radius: 0.65rem;
+  color: #506078;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.app-navigation a[mat-button]:hover,
+.app-navigation button[mat-button]:hover,
+.app-navigation .nav-active {
+  background: #f0f4fc;
+  color: #2457d6;
+}
+
+.app-navigation .nav-register {
+  margin-left: 0.35rem;
+  padding: 0 1.1rem;
+  background: #2457d6;
+  color: white;
+}
+
+.app-navigation .nav-register:hover {
+  background: #183fa8;
+  color: white;
+}
+
+@media (max-width: 760px) {
+  .app-toolbar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.35rem 0;
+    padding: 0.85rem 1rem 0.6rem;
+  }
+
+  .app-toolbar .nav-spacer {
+    display: none;
+  }
+
+  .app-navigation {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding-bottom: 0.15rem;
+  }
+
+  .app-navigation a[mat-button],
+  .app-navigation button[mat-button] {
+    flex: 0 0 auto;
+    padding: 0 0.65rem;
+    font-size: 0.82rem;
+  }
+}

@@ -1,6 +1,7 @@
-<div class="login-form">
+<div class="login-form card p-4 p-md-5">
   <form [formGroup]="loginForm" (ngSubmit)="submit()">
     <h2 class="text-center">Log in</h2>
+    <p class="text-center mb-4">Welcome back. Sign in to manage your journeys.</p>
 
     <div class="alert alert-danger" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
 

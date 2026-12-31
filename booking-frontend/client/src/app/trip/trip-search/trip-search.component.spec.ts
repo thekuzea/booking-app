@@ -2,6 +2,10 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
+import { MatNativeDateModule } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { of, Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageableResponse } from '../../shared/models/pageable-response.model';
@@ -28,7 +32,14 @@ describe('TripSearchComponent', () => {
     searchTrips = vi.fn(() => of({ offset: 0, size: 25, totalItems: 0, content: [] }));
     TestBed.configureTestingModule({
       declarations: [TripSearchComponent],
-      imports: [CommonModule, ReactiveFormsModule],
+      imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        MatDatepickerModule,
+        MatNativeDateModule,
+        MatFormFieldModule,
+        MatInputModule
+      ],
       providers: [
         provideZonelessChangeDetection(),
         { provide: LocationService, useValue: { findAllItems: findLocations } },
@@ -126,7 +137,7 @@ describe('TripSearchComponent', () => {
     fixture.componentInstance.searchForm.patchValue({
       departureLocationId: 'location-1',
       arrivalLocationId: 'location-2',
-      departureDate: '2026-03-08',
+      departureDate: new Date(2026, 2, 8),
       isOneway: true,
       tripClass: 'ECONOMY'
     });
@@ -196,7 +207,7 @@ describe('TripSearchComponent', () => {
     fixture.componentInstance.searchForm.patchValue({
       departureLocationId: 'location-1',
       arrivalLocationId: 'location-2',
-      departureDate: '2026-01-15',
+      departureDate: new Date(2026, 0, 15),
       isOneway: true,
       tripClass: 'ECONOMY'
     });
@@ -250,7 +261,7 @@ describe('TripSearchComponent', () => {
     fixture.componentInstance.searchForm.patchValue({
       departureLocationId: 'location-1',
       arrivalLocationId: 'location-2',
-      departureDate: '2026-01-15',
+      departureDate: new Date(2026, 0, 15),
       isOneway: true,
       tripClass: 'ECONOMY'
     });
@@ -269,7 +280,8 @@ describe('TripSearchComponent', () => {
     const seatButtons = Array.from(fixture.nativeElement.querySelectorAll('.seat-grid button')) as HTMLButtonElement[];
     expect(seatButtons.map(button => button.textContent.trim())).toEqual(['A1', 'C1', 'B2']);
     expect(seatButtons[1].disabled).toBe(true);
-    expect((fixture.nativeElement.querySelector('.seat-grid') as HTMLElement).style.gridTemplateColumns)
-      .toBe('repeat(6, minmax(3rem, 1fr))');
+    const seatGrid = fixture.nativeElement.querySelector('.seat-grid') as HTMLElement;
+    expect(seatGrid.style.gridTemplateRows).toBe('repeat(6, 2.75rem)');
+    expect(seatGrid.style.gridAutoColumns).toBe('2.75rem');
   });
 });

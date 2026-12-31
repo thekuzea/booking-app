@@ -28,7 +28,8 @@
 
   <div *ngIf="detailsTrip as trip" class="seat-dialog-backdrop" role="presentation"
        (click)="closeSeatDetails()" (keydown.escape)="closeSeatDetails()">
-    <section class="seat-dialog card p-4" role="dialog" aria-modal="true" aria-labelledby="seat-dialog-title"
+    <section class="seat-dialog seat-map-dialog card p-4" role="dialog" aria-modal="true"
+             aria-labelledby="seat-dialog-title"
              (click)="$event.stopPropagation()">
       <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
         <h3 id="seat-dialog-title" class="mb-0">Available seats</h3>
@@ -36,16 +37,46 @@
                 aria-label="Close available seats" (click)="closeSeatDetails()">Close</button>
       </div>
       <p>{{ trip.cityOfDeparture }} to {{ trip.cityOfArrival }}</p>
-      <div *ngIf="trip.passengers.length > 0; else noSeats" class="seat-grid"
-           [style.grid-template-columns]="'repeat(' + seatGridColumnCount(trip) + ', minmax(3rem, 1fr))'">
-        <button *ngFor="let seat of seatsInPlaneOrder(trip)"
-                class="btn btn-sm" [class.btn-outline-primary]="seat.isAvailable"
-                [class.btn-outline-secondary]="!seat.isAvailable" type="button"
-                [disabled]="bookingSeat !== null || !seat.isAvailable"
-                [attr.aria-label]="seat.isAvailable ? 'Book seat ' + seat.column + seat.row : 'Seat ' + seat.column + seat.row + ' unavailable'"
-                (click)="bookSeat(trip, seat)">
-          {{ seat.column }}{{ seat.row }}
-        </button>
+      <div *ngIf="trip.passengers.length > 0; else noSeats" class="aircraft-seat-map">
+        <div class="seat-map-header">
+          <div class="seat-map-title">
+            <span>AIRPLANE</span>
+            <strong>SEAT MAP</strong>
+          </div>
+          <div class="seat-map-legend" role="group" aria-label="Seat availability">
+            <span class="seat-map-legend-item">
+              <span class="seat-legend-swatch seat-legend-available" aria-hidden="true"></span>
+              Available
+            </span>
+            <span class="seat-map-legend-item">
+              <span class="seat-legend-swatch seat-legend-unavailable" aria-hidden="true"></span>
+              Unavailable
+            </span>
+          </div>
+        </div>
+        <div class="aircraft-seat-layout">
+          <img class="aircraft-watermark" src="/assets/aircraft-silhouette.svg" alt="" aria-hidden="true">
+          <button class="seat-map-scroll-arrow" type="button" aria-label="Scroll seat map left"
+                  (click)="seatMapScroll.scrollBy({ left: -320, behavior: 'smooth' })">‹</button>
+          <div class="seat-map-clip">
+            <div #seatMapScroll class="seat-map-scroll" role="region" aria-label="Seat map rows" tabindex="0">
+              <div class="seat-grid"
+                   [style.grid-template-rows]="'repeat(' + seatGridColumnCount(trip) + ', 2.75rem)'"
+                   [style.grid-auto-columns]="'2.75rem'">
+                <button *ngFor="let seat of seatsInPlaneOrder(trip)"
+                        class="btn btn-sm" [class.btn-outline-primary]="seat.isAvailable"
+                        [class.btn-outline-secondary]="!seat.isAvailable" type="button"
+                        [disabled]="bookingSeat !== null || !seat.isAvailable"
+                        [attr.aria-label]="seat.isAvailable ? 'Book seat ' + seat.column + seat.row : 'Seat ' + seat.column + seat.row + ' unavailable'"
+                        (click)="bookSeat(trip, seat)">
+                  {{ seat.column }}{{ seat.row }}
+                </button>
+              </div>
+            </div>
+          </div>
+          <button class="seat-map-scroll-arrow" type="button" aria-label="Scroll seat map right"
+                  (click)="seatMapScroll.scrollBy({ left: 320, behavior: 'smooth' })">›</button>
+        </div>
       </div>
       <ng-template #noSeats><p>No seats found.</p></ng-template>
     </section>

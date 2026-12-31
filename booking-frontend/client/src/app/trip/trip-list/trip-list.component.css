@@ -15,8 +15,12 @@
   background: #fff;
 }
 
+.seat-map-dialog {
+  width: min(100%, 900px);
+}
+
 .seat-grid {
   display: grid;
-  gap: 0.5rem;
-  overflow-x: auto;
+  grid-auto-flow: column;
+  gap: 0.35rem;
 }
