@@ -29,6 +29,7 @@ The repository is a Gradle multi-project build. The relevant modules are:
 | `booking-db` | Liquibase changelog and MongoDB database updates. |
 | `booking-frontend` | Angular UI, browser-side auth, forms, routing, and static-resource packaging. |
 | `booking-atf` | Cucumber/Gherkin browser end-to-end flows using Playwright. |
+| `booking-ptf` | Gatling Java DSL simulations for backend performance testing. |
 
 Within `booking-backend`, HTTP controllers delegate to services; services
 implement application rules and use Spring Data MongoDB repositories for
@@ -177,6 +178,60 @@ Spring Boot resources:
 ```shell
 ./gradlew :booking-frontend:buildAngular
 ./gradlew :booking-frontend:bootRun
+```
+
+## Backend performance testing
+
+`booking-ptf` uses Gatling's Java DSL and runs independently from the backend.
+Only run simulations against a backend you are authorized to test, preferably
+an isolated performance environment. Every simulation requires an explicit
+`PTF_BASE_URL`; no target is assumed. The scenarios also require a pre-issued
+bearer token in `PTF_AUTH_TOKEN`. Keep tokens out of source control and shell
+history.
+
+Run the read-only trips/locations scenario with a low default load (one user,
+ramped over one second):
+
+```shell
+PTF_BASE_URL=http://localhost:8080 \
+./gradlew :booking-ptf:gatlingRun \
+  --simulation=com.thekuzea.booking.ptf.ReadOnlyApiSimulation
+```
+
+Provide `PTF_AUTH_TOKEN` through the process environment or a local secret
+manager; do not put its value in the command line.
+
+Set `PTF_USERS` and `PTF_RAMP_SECONDS` to adjust the injected user count and
+ramp-up duration. Choose values appropriate for the isolated target; runs do
+not start automatically as part of the regular build.
+
+The booking write scenario consumes each fixture row once and requires an
+admin token plus an external CSV file with available seats and distinct
+profiles. Booking mutations persist; prepare an isolated database and unique
+fixtures before running, and do not reuse already-consumed seats:
+
+```csv
+tripId,profileId,column,row
+<existing-trip-id>,<non-admin-profile-username>,A,1
+```
+
+```shell
+PTF_BASE_URL=http://localhost:8080 \
+PTF_BOOKING_FIXTURES=/path/to/booking-fixtures.csv \
+PTF_USERS=1 \
+./gradlew :booking-ptf:gatlingRun \
+  --simulation=com.thekuzea.booking.ptf.BookingWriteSimulation
+```
+
+Provide the administrator token through the process environment or a local
+secret manager; do not put its value in the command line.
+
+`PTF_USERS` must not exceed the number of fixture rows. Each row must use a
+different seat and profile for its trip. The `gatlingClasses` task compiles the
+simulations without making requests to a backend:
+
+```shell
+./gradlew :booking-ptf:gatlingClasses
 ```
 
 ## End-to-end tests
