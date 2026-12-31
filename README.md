@@ -4,6 +4,12 @@ Air Booking manages air-trip inventory and passenger seat reservations through
 a Spring Boot REST API, an Angular client, and Liquibase-managed MongoDB seed
 data.
 
+## Documentation
+
+- [Architecture and module boundaries](docs/architecture.md)
+- [Local development and verification](docs/development.md)
+- [Repository exploration notes](docs/agent/project-overview.md)
+
 ## Application scope
 
 The backend supports:
@@ -62,9 +68,9 @@ availability and records the profile username. The plane itself is stored as a
 MongoDB document reference.
 
 `booking-db` uses Liquibase changesets to seed the location catalog and create
-the initial admin profile. Before applying the admin-profile changeset, replace
-`REPLACE_WITH_BCRYPT_HASH` with a BCrypt-encoded password for the initial
-`admin` account. Profile documents otherwise use Spring Data-managed
+the initial `admin` profile. The seeded profile contains a BCrypt password hash
+and the `ROLE_ADMIN` role; replace it with credentials appropriate for your
+environment if needed. Profile documents otherwise use Spring Data-managed
 collections.
 
 ## API capabilities
@@ -77,12 +83,14 @@ token generation require a valid bearer token.
 | `POST /profiles/registration` | Register a profile. |
 | `GET /profiles/search?query=...` | Search profiles for admin booking and role management (admin only; at most 20 results). |
 | `PUT /profiles/{username}/admin` | Promote another profile to admin (admin only). |
+| `DELETE /profiles/{username}/admin` | Remove admin rights from another profile (admin only). |
 | `POST /tokens/generate-token` | Authenticate a profile and return an access token. |
 | `GET /locations` | List locations. |
 | `GET /planes` | List planes. |
 | `POST /planes` | Add a plane. |
 | `GET /trips` | List trips. |
 | `POST /trips/specified` | Search for one-way or round-trip options. |
+| `POST /trips/overlap` | Check whether a trip overlaps an existing trip (admin only). |
 | `POST /trips` | Create a trip and initialize its seats. |
 | `PUT /trips/{id}` | Update the supplied trip fields. |
 | `POST /trips/book-for-profile` | Assign an available seat on a trip to a profile. |
